@@ -223,14 +223,15 @@ export default function VaultPage() {
     });
   };
 
-  const handleUnlockAttempt = (key: string, fileToUnlock: FileWithStatus | null) => {
+  const handleUnlockAttempt = () => {
     if (!fileToUnlock) return;
     
-    const isKeyCorrect = key.trim().toLowerCase() === fileToUnlock.secretKey.trim().toLowerCase();
+    // Simple case-insensitive comparison, removing AI unreliability
+    const isKeyCorrect = enteredSecretKey.trim().toLowerCase() === fileToUnlock.secretKey.trim().toLowerCase();
 
     if (isKeyCorrect) {
-      if(isUnlockDialogOpen) setIsUnlockDialogOpen(false);
-      setFileToUnlock(fileToUnlock); // Make sure fileToUnlock is set for biometric auth
+      setIsUnlockDialogOpen(false);
+      // fileToUnlock is already set
       setIsBiometricAuthOpen(true);
     } else {
       toast({
@@ -345,7 +346,7 @@ export default function VaultPage() {
                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleUnlockAttempt(file.secretKey, file)}>
+                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openUnlockDialog(file)}>
                            <KeyRound className="h-4 w-4" />
                         </Button>
                       </TooltipTrigger>
@@ -451,7 +452,12 @@ export default function VaultPage() {
         </Dialog>
       
       {/* Change Secret Key Dialog */}
-      <Dialog open={isChangeKeyDialogOpen} onOpenChange={setIsChangeKeyDialogOpen}>
+      <Dialog open={isChangeKeyDialogOpen} onOpenChange={(isOpen) => {
+          setIsChangeKeyDialogOpen(isOpen);
+          if (!isOpen) {
+            setFileToChangeKey(null);
+          }
+      }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Change Secret Key</DialogTitle>
@@ -487,7 +493,12 @@ export default function VaultPage() {
       </Dialog>
       
       {/* Unlock File Dialog */}
-      <Dialog open={isUnlockDialogOpen} onOpenChange={setIsUnlockDialogOpen}>
+      <Dialog open={isUnlockDialogOpen} onOpenChange={(isOpen) => {
+          setIsUnlockDialogOpen(isOpen);
+          if (!isOpen) {
+            setFileToUnlock(null);
+          }
+      }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Unlock File</DialogTitle>
@@ -510,7 +521,7 @@ export default function VaultPage() {
                 onChange={(e) => setEnteredSecretKey(e.target.value)}
                 className="col-span-3"
                 placeholder="Enter secret key"
-                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt(enteredSecretKey, fileToUnlock)}
+                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt()}
               />
             </div>
           </div>
@@ -518,13 +529,18 @@ export default function VaultPage() {
             <Button variant="outline" onClick={() => setIsUnlockDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => handleUnlockAttempt(enteredSecretKey, fileToUnlock)}>Unlock</Button>
+            <Button onClick={handleUnlockAttempt}>Unlock</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Biometric Auth Dialog */}
-      <Dialog open={isBiometricAuthOpen} onOpenChange={setIsBiometricAuthOpen}>
+      <Dialog open={isBiometricAuthOpen} onOpenChange={(isOpen) => {
+          setIsBiometricAuthOpen(isOpen);
+           if (!isOpen) {
+            setFileToUnlock(null);
+          }
+      }}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -550,7 +566,12 @@ export default function VaultPage() {
       {/* Audit Log Dialog */}
       <AuditLogDialog 
         isOpen={isAuditLogOpen} 
-        onOpenChange={setIsAuditLogOpen} 
+        onOpenChange={(isOpen) => {
+            setIsAuditLogOpen(isOpen);
+            if(!isOpen) {
+                setFileForAudit(null);
+            }
+        }} 
         file={fileForAudit}
         auditLogs={MOCK_AUDIT_LOGS.filter(log => log.fileId === fileForAudit?.id)}
       />
@@ -559,7 +580,12 @@ export default function VaultPage() {
       {/* Delete File Alert Dialog */}
       <AlertDialog
         open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
+        onOpenChange={(isOpen) => {
+            setIsDeleteDialogOpen(isOpen);
+            if (!isOpen) {
+                setFileToDelete(null);
+            }
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>

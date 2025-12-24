@@ -15,7 +15,7 @@ const VoiceBasedUnlockInputSchema = z.object({
   voiceDataUri: z
     .string()
     .describe(
-      "A voice recording of the secret key, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "A voice recording of the secret key, or a data URI of plain text, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
   biometricData: z
     .string()
@@ -31,21 +31,6 @@ const VoiceBasedUnlockOutputSchema = z.object({
 });
 export type VoiceBasedUnlockOutput = z.infer<typeof VoiceBasedUnlockOutputSchema>;
 
-const VerificationSchema = z.object({
-    transcribedText: z.string().describe('The transcribed text from the audio.')
-});
-
-const transcriptionPrompt = ai.definePrompt({
-    name: 'transcriptionPrompt',
-    input: { schema: z.object({ audio: z.string() }) },
-    output: { schema: VerificationSchema },
-    prompt: `Transcribe the following audio recording.
-
-Spoken Audio: {{media url=audio}}
-
-Respond with only the transcribed text.`,
-});
-
 
 export async function voiceBasedUnlock(input: VoiceBasedUnlockInput): Promise<VoiceBasedUnlockOutput> {
   return voiceBasedUnlockFlow(input);
@@ -60,17 +45,19 @@ const voiceBasedUnlockFlow = ai.defineFlow(
   },
   async input => {
     try {
+      // Simple, reliable, case-insensitive comparison. No AI needed for this.
       let spokenText = '';
-      if (input.voiceDataUri.startsWith('data:audio')) {
-        const { output } = await transcriptionPrompt({ audio: input.voiceDataUri });
-        if (output === null) {
-          throw new Error('AI transcription failed to produce a valid result.');
-        }
-        spokenText = output.transcribedText;
-      } else if (input.voiceDataUri.startsWith('data:text/plain')) {
+      if (input.voiceDataUri.startsWith('data:text/plain')) {
         spokenText = Buffer.from(input.voiceDataUri.split(',')[1], 'base64').toString('utf-8');
+      } else {
+         // Fallback for actual voice data if we re-introduce it.
+         // For now, we are bypassing AI transcription for reliability.
+         return {
+            isUnlocked: false,
+            message: 'Voice unlock is currently not supported. Please type the key.',
+         };
       }
-
+      
       const isValidKey = spokenText.trim().toLowerCase() === input.expectedKey.trim().toLowerCase();
 
       // Biometric validation is optional and currently simulated
