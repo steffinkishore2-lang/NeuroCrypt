@@ -65,8 +65,8 @@ const voiceBasedUnlockFlow = ai.defineFlow(
           key: input.expectedKey,
       });
 
-      if (!output) {
-          throw new Error('AI verification failed to produce a result.');
+      if (output === null || typeof output.verified !== 'boolean') {
+          throw new Error('AI verification failed to produce a valid result.');
       }
       
       const isValidKey = output.verified;
