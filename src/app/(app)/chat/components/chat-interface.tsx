@@ -22,6 +22,7 @@ import VoiceRecorder from './voice-recorder';
 export default function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
+      id: 'initial-message',
       role: 'assistant',
       content: "Welcome to NeuroCrypt. I am your secure assistant. How can I help you today? You can ask me anything or use a secret key to unlock a file.",
     },
@@ -44,7 +45,7 @@ export default function ChatInterface() {
     if (e) e.preventDefault();
     if (!text.trim() || isLoading) return;
 
-    const userMessage: ChatMessage = { role: 'user', content: text };
+    const userMessage: ChatMessage = { id: crypto.randomUUID(), role: 'user', content: text };
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
@@ -55,18 +56,18 @@ export default function ChatInterface() {
       if (result.action === 'unlock') {
         setUnlockFile({ id: result.fileId, name: result.fileName });
         setShowUnlockDialog(true);
-        const assistantMessage: ChatMessage = { role: 'assistant', content: `Secret key recognized for file: ${result.fileName}. Please provide authentication.` };
+        const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: `Secret key recognized for file: ${result.fileName}. Please provide authentication.` };
         setMessages((prev) => [...prev, assistantMessage]);
       } else if (result.action === 'chat') {
-        const assistantMessage: ChatMessage = { role: 'assistant', content: result.response };
+        const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.response };
         setMessages((prev) => [...prev, assistantMessage]);
       } else if (result.action === 'error') {
-        const assistantMessage: ChatMessage = { role: 'assistant', content: result.error };
+        const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.error };
         setMessages((prev) => [...prev, assistantMessage]);
       }
     } catch (error) {
       console.error(error);
-      const errorMessage: ChatMessage = { role: 'assistant', content: "Sorry, I encountered an error. Please try again." };
+      const errorMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: "Sorry, I encountered an error. Please try again." };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
@@ -79,7 +80,13 @@ export default function ChatInterface() {
       title: 'Authentication Successful',
       description: `Unlocking file: ${unlockFile?.name}`,
     });
-    const unlockedMessage: ChatMessage = { role: 'assistant', content: `File unlocked: **${unlockFile?.name}**. You can now view or download it.`, isFile: true };
+    const unlockedMessage: ChatMessage = { 
+      id: crypto.randomUUID(), 
+      role: 'assistant', 
+      content: `File unlocked: **${unlockFile?.name}**. You can now view or download it.`, 
+      isFile: true,
+      fileName: unlockFile?.name 
+    };
     setMessages(prev => [...prev, unlockedMessage]);
     setShowUnlockDialog(false);
     setUnlockFile(null);
@@ -88,13 +95,23 @@ export default function ChatInterface() {
   const onVoiceSubmit = (text: string) => {
       handleSubmit(undefined, text);
   };
+  
+  const handleDownloadFile = (fileName?: string) => {
+    if (!fileName) return;
+    toast({
+        title: 'Downloading File',
+        description: `${fileName} is being downloaded.`,
+    });
+    // In a real app, this would trigger a file download from a secure URL.
+    // For this demo, we'll just show a toast.
+  };
 
   return (
     <>
       <div className="relative flex h-[calc(100vh-8rem)] flex-col rounded-xl bg-card shadow-lg">
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {messages.map((message, index) => (
-            <div key={index} className={cn('flex items-start gap-4', message.role === 'user' ? 'justify-end' : '')}>
+          {messages.map((message) => (
+            <div key={message.id} className={cn('flex items-start gap-4', message.role === 'user' ? 'justify-end' : '')}>
               {message.role === 'assistant' && (
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <Bot className="h-6 w-6" />
@@ -105,7 +122,7 @@ export default function ChatInterface() {
                 message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
               )}>
                 <p className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: message.content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
-                 {message.isFile && <Button variant="secondary" className="mt-2">Download File</Button>}
+                 {message.isFile && <Button variant="secondary" className="mt-2" onClick={() => handleDownloadFile(message.fileName)}>Download File</Button>}
               </div>
               {message.role === 'user' && (
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">

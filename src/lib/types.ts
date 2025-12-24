@@ -1,7 +1,9 @@
 export type ChatMessage = {
+  id: string;
   role: 'user' | 'assistant';
   content: string;
   isFile?: boolean;
+  fileName?: string;
 };
 
 export type FileData = {
