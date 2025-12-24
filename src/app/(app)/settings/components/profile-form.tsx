@@ -25,6 +25,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { User as UserIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -50,6 +51,8 @@ export default function ProfileForm() {
   });
   
   const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar-1');
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(userAvatar?.imageUrl || null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function onSubmit(data: ProfileFormValues) {
     toast({
@@ -57,6 +60,21 @@ export default function ProfileForm() {
       description: 'Your profile information has been updated successfully.',
     });
   }
+
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files[0]) {
+      const file = event.target.files[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleButtonClick = () => {
+    fileInputRef.current?.click();
+  };
 
   return (
     <Card>
@@ -71,12 +89,19 @@ export default function ProfileForm() {
                   <FormLabel>Profile Photo</FormLabel>
                   <div className="flex items-center gap-4">
                     <Avatar className="h-20 w-20">
-                      <AvatarImage src={userAvatar?.imageUrl} alt="User Avatar" />
+                      <AvatarImage src={avatarPreview || undefined} alt="User Avatar" />
                       <AvatarFallback>
                         <UserIcon className="h-10 w-10 text-muted-foreground" />
                       </AvatarFallback>
                     </Avatar>
-                    <Button type="button" variant="outline">Add Profile Photo</Button>
+                    <Input 
+                        type="file" 
+                        ref={fileInputRef}
+                        onChange={handleAvatarChange}
+                        className="hidden"
+                        accept="image/png, image/jpeg, image/gif"
+                    />
+                    <Button type="button" variant="outline" onClick={handleButtonClick}>Add Profile Photo</Button>
                   </div>
                 </FormItem>
                 <FormField
