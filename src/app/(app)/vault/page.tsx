@@ -334,7 +334,7 @@ export default function VaultPage() {
                       </Badge>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                           <Button variant="ghost" size="icon" onClick={() => handleUnlockAttempt(file.secretKey, file)}>
+                           <Button variant="ghost" size="icon" onClick={() => openUnlockDialog(file)}>
                              <KeyRound className="h-4 w-4" />
                              <span className="sr-only">Unlock with key</span>
                           </Button>
