@@ -64,8 +64,11 @@ export default function VaultPage() {
   const [files, setFiles] = useState<FileData[]>(MOCK_FILES);
   const [isAddFileDialogOpen, setIsAddFileDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isChangeKeyDialogOpen, setIsChangeKeyDialogOpen] = useState(false);
   const [fileToDelete, setFileToDelete] = useState<FileData | null>(null);
+  const [fileToChangeKey, setFileToChangeKey] = useState<FileData | null>(null);
   const [newFileName, setNewFileName] = useState('');
+  const [newSecretKey, setNewSecretKey] = useState('');
   const { toast } = useToast();
 
   const handleAddFile = () => {
@@ -111,6 +114,38 @@ export default function VaultPage() {
     }
   };
 
+  const openChangeKeyDialog = (file: FileData) => {
+    setFileToChangeKey(file);
+    setNewSecretKey('');
+    setIsChangeKeyDialogOpen(true);
+  };
+
+  const handleChangeSecretKey = () => {
+    if (!fileToChangeKey || !newSecretKey.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'New secret key cannot be empty.',
+      });
+      return;
+    }
+    setFiles(
+      files.map((file) =>
+        file.id === fileToChangeKey.id
+          ? { ...file, secretKey: newSecretKey }
+          : file
+      )
+    );
+    toast({
+      title: 'Secret Key Updated',
+      description: `The secret key for ${fileToChangeKey.name} has been changed.`,
+    });
+    setIsChangeKeyDialogOpen(false);
+    setFileToChangeKey(null);
+    setNewSecretKey('');
+  };
+
+
   return (
     <>
       <div className="space-y-6">
@@ -149,13 +184,9 @@ export default function VaultPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
-                      onSelect={() =>
-                        toast({
-                          description: 'This feature is not yet implemented.',
-                        })
-                      }
+                      onSelect={() => openChangeKeyDialog(file)}
                     >
-                      <KeyRound className="mr-2" />
+                      <KeyRound className="mr-2 h-4 w-4" />
                       Change Secret Key
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -165,7 +196,7 @@ export default function VaultPage() {
                         })
                       }
                     >
-                      <History className="mr-2" />
+                      <History className="mr-2 h-4 w-4" />
                       View Audit Log
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -173,7 +204,7 @@ export default function VaultPage() {
                       className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
                       onSelect={() => openDeleteDialog(file)}
                     >
-                      <Trash2 className="mr-2" />
+                      <Trash2 className="mr-2 h-4 w-4" />
                       Delete File
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -236,6 +267,43 @@ export default function VaultPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Change Secret Key Dialog */}
+      <Dialog open={isChangeKeyDialogOpen} onOpenChange={setIsChangeKeyDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Change Secret Key</DialogTitle>
+            <DialogDescription>
+              Enter a new secret key for the file{' '}
+              <span className="font-semibold text-foreground">
+                {fileToChangeKey?.name}
+              </span>
+              .
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="secret-key" className="text-right">
+                New Key
+              </Label>
+              <Input
+                id="secret-key"
+                value={newSecretKey}
+                onChange={(e) => setNewSecretKey(e.target.value)}
+                className="col-span-3"
+                placeholder="Enter new secret key"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsChangeKeyDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleChangeSecretKey}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       {/* Delete File Alert Dialog */}
       <AlertDialog
