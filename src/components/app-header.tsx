@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { PanelLeft, Bot, ShieldCheck, Vault, Search, LifeBuoy } from 'lucide-react';
+import { PanelLeft, Bot, ShieldCheck, Vault, Search, LifeBuoy, Settings } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,6 +50,10 @@ export default function AppHeader() {
               <ShieldCheck className="h-5 w-5" />
               Security
             </Link>
+            <Link href="/settings" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
+              <Settings className="h-5 w-5" />
+              Settings
+            </Link>
             <Link href="#" className="mt-auto flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
               <LifeBuoy className="h-5 w-5" />
               Help
@@ -86,7 +90,9 @@ export default function AppHeader() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings">Settings</Link>
+          </DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem>Logout</DropdownMenuItem>
