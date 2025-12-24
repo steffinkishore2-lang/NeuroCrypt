@@ -10,7 +10,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import wav from 'wav';
 
 const VoiceBasedUnlockInputSchema = z.object({
   voiceDataUri: z
@@ -32,6 +31,22 @@ const VoiceBasedUnlockOutputSchema = z.object({
 });
 export type VoiceBasedUnlockOutput = z.infer<typeof VoiceBasedUnlockOutputSchema>;
 
+const VerificationSchema = z.object({
+  verified: z.boolean().describe('Whether the spoken phrase matches the secret key.'),
+});
+
+const verificationPrompt = ai.definePrompt({
+    name: 'secretKeyVerificationPrompt',
+    input: { schema: z.object({ audio: z.string(), key: z.string() }) },
+    output: { schema: VerificationSchema },
+    prompt: `You are a security verification system. Your task is to determine if the spoken phrase in the provided audio matches the given secret key. The match should be case-insensitive and ignore surrounding punctuation or conversational filler.
+
+Secret Key: "{{key}}"
+Spoken Audio: {{media url=audio}}
+
+Does the spoken phrase contain the secret key? Respond with only 'yes' or 'no' in the 'verified' field.`,
+});
+
 export async function voiceBasedUnlock(input: VoiceBasedUnlockInput): Promise<VoiceBasedUnlockOutput> {
   return voiceBasedUnlockFlow(input);
 }
@@ -45,17 +60,16 @@ const voiceBasedUnlockFlow = ai.defineFlow(
   },
   async input => {
     try {
-      const transcriptionResult = await ai.generate({
-          prompt: input.voiceDataUri,
+      const { output } = await verificationPrompt({
+          audio: input.voiceDataUri,
+          key: input.expectedKey,
       });
 
-      const transcribedText = transcriptionResult.text;
+      if (!output) {
+          throw new Error('AI verification failed to produce a result.');
+      }
       
-      // Lenient string comparison (case-insensitive, trimmed)
-      const formattedTranscribedText = transcribedText.trim().toLowerCase();
-      const formattedExpectedKey = input.expectedKey.trim().toLowerCase();
-
-      const isValidKey = formattedTranscribedText.includes(formattedExpectedKey);
+      const isValidKey = output.verified;
 
       // Biometric validation is optional and currently simulated
       const isBiometricValid = true; 
