@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { MOCK_FILES } from '@/lib/data';
 import type { FileData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import {
   Unlock,
   Fingerprint,
   Download,
+  Upload,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -71,6 +72,24 @@ const fileIcons = {
   other: <FileIcon className="h-8 w-8 text-muted-foreground" />,
 };
 
+function getFileType(fileName: string): FileData['type'] {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+    if (!extension) return 'other';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) return 'image';
+    if (['pdf', 'doc', 'docx', 'txt', 'xls', 'xlsx'].includes(extension)) return 'document';
+    if (['mp4', 'mov', 'avi', 'mkv'].includes(extension)) return 'video';
+    return 'other';
+}
+
+function formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+
 type FileWithStatus = FileData & { isUnlocked?: boolean };
 
 export default function VaultPage() {
@@ -85,33 +104,41 @@ export default function VaultPage() {
   const [fileToChangeKey, setFileToChangeKey] = useState<FileWithStatus | null>(null);
   const [fileToUnlock, setFileToUnlock] = useState<FileWithStatus | null>(null);
 
-  const [newFileName, setNewFileName] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [newSecretKey, setNewSecretKey] = useState('');
   const [enteredSecretKey, setEnteredSecretKey] = useState('');
   
   const { toast } = useToast();
 
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files.length > 0) {
+      setSelectedFile(event.target.files[0]);
+    }
+  };
+
+
   const handleAddFile = () => {
-    if (!newFileName.trim()) {
+    if (!selectedFile) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'File name cannot be empty.',
+        description: 'Please select a file to upload.',
       });
       return;
     }
     const newFile: FileWithStatus = {
       id: (files.length + 1).toString(),
-      name: newFileName,
-      type: 'document',
-      size: '1 KB',
+      name: selectedFile.name,
+      type: getFileType(selectedFile.name),
+      size: formatFileSize(selectedFile.size),
       secretKey: `secret-${Math.floor(Math.random() * 1000)}`,
       dateAdded: new Date().toISOString().split('T')[0],
       isUnlocked: false,
     };
     setFiles([newFile, ...files]);
     setIsAddFileDialogOpen(false);
-    setNewFileName('');
+    setSelectedFile(null);
     toast({
       title: 'File Added',
       description: `${newFile.name} has been added to your vault.`,
@@ -183,6 +210,7 @@ export default function VaultPage() {
   const handleUnlockAttempt = async (key: string, fileToUnlock: FileWithStatus | null) => {
     if (!fileToUnlock) return;
     
+    // In a real app, this would be an async call to a backend/AI service
     const isKeyCorrect = key.trim().toLowerCase() === fileToUnlock.secretKey.trim().toLowerCase();
 
     if (isKeyCorrect) {
@@ -217,13 +245,11 @@ export default function VaultPage() {
         title: 'Downloading File',
         description: `${fileName} is being downloaded.`,
     });
-    // In a real app, this would trigger a file download from a secure URL.
-    // For this demo, we'll simulate a download.
     const element = document.createElement("a");
     const file = new Blob(["This is a dummy file for '"+fileName+"'."], {type: 'text/plain'});
     element.href = URL.createObjectURL(file);
     element.download = fileName;
-    document.body.appendChild(element); // Required for this to work in FireFox
+    document.body.appendChild(element);
     element.click();
     element.remove();
   };
@@ -267,9 +293,9 @@ export default function VaultPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => openUnlockDialog(file)} disabled={file.isUnlocked}>
-                        <Unlock className="mr-2 h-4 w-4" />
-                        Unlock File
+                       <DropdownMenuItem onSelect={() => handleUnlockAttempt(file.secretKey, file)} disabled={file.isUnlocked}>
+                        <KeyRound className="mr-2 h-4 w-4" />
+                        Unlock
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => handleDownloadFile(file.name)} disabled={!file.isUnlocked}>
                         <Download className="mr-2 h-4 w-4" />
@@ -305,8 +331,17 @@ export default function VaultPage() {
                   </DropdownMenu>
                 </CardHeader>
                 <CardContent className="flex-grow space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <KeyRound className="h-4 w-4" />
+                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleUnlockAttempt(file.secretKey, file)}>
+                           <KeyRound className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        <p>Unlock with key: {file.secretKey}</p>
+                      </TooltipContent>
+                    </Tooltip>
                     <span>Secret Key:</span>
                     <Badge variant="outline" className="font-code">{file.secretKey}</Badge>
                   </div>
@@ -350,42 +385,54 @@ export default function VaultPage() {
       </div>
 
       {/* Add File Dialog */}
-      <Dialog
-        open={isAddFileDialogOpen}
-        onOpenChange={setIsAddFileDialogOpen}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add a New File</DialogTitle>
-            <DialogDescription>
-              Enter the name for your new file. It will be added to your vault. A random secret key will be generated.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="file-name" className="text-right">
-                File Name
-              </Label>
-              <Input
-                id="file-name"
-                value={newFileName}
-                onChange={(e) => setNewFileName(e.target.value)}
-                className="col-span-3"
-                placeholder="e.g., MySuperSecretPlan.txt"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsAddFileDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleAddFile}>Add File</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <Dialog open={isAddFileDialogOpen} onOpenChange={(isOpen) => {
+            setIsAddFileDialogOpen(isOpen);
+            if (!isOpen) {
+                setSelectedFile(null); // Reset on close
+            }
+        }}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Add a New File</DialogTitle>
+                    <DialogDescription>
+                        Select a file from your computer to add to the vault. A random secret key will be generated for it.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="file-upload" className="text-right">
+                            File
+                        </Label>
+                        <div className="col-span-3">
+                            <Input
+                                id="file-upload"
+                                ref={fileInputRef}
+                                type="file"
+                                onChange={handleFileSelect}
+                                className="hidden"
+                            />
+                            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                                <Upload className="mr-2 h-4 w-4" />
+                                Select File
+                            </Button>
+                        </div>
+                    </div>
+                    {selectedFile && (
+                        <div className="col-span-4 mt-4 rounded-md border bg-muted p-3 text-sm">
+                            <p><strong>Name:</strong> {selectedFile.name}</p>
+                            <p><strong>Size:</strong> {formatFileSize(selectedFile.size)}</p>
+                            <p><strong>Type:</strong> {selectedFile.type}</p>
+                        </div>
+                    )}
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsAddFileDialogOpen(false)}>
+                        Cancel
+                    </Button>
+                    <Button onClick={handleAddFile} disabled={!selectedFile}>Add File</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
       
       {/* Change Secret Key Dialog */}
       <Dialog open={isChangeKeyDialogOpen} onOpenChange={setIsChangeKeyDialogOpen}>
