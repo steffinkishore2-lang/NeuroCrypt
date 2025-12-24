@@ -4,6 +4,7 @@ import { chatbotResponse } from '@/ai/flows/chatbot-responses';
 import { MOCK_FILES } from '@/lib/data';
 import { voiceBasedUnlock } from '@/ai/flows/voice-based-unlock';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
+import { describeImage } from '@/ai/flows/describe-image';
 
 type HandleMessageResult = 
   | { action: 'chat'; response: string; audioDataUri?: string; }
@@ -89,4 +90,25 @@ export async function handleVoiceMessage(
     action: 'error',
     error: "I couldn't match that to a secret key. Please try speaking clearly, or type the key in the chat."
   };
+}
+
+export async function handleImageMessage(
+  imageDataUri: string
+): Promise<HandleMessageResult> {
+  try {
+    const aiResponse = await describeImage({ imageDataUri });
+    const ttsResponse = await textToSpeech({ text: aiResponse.description });
+
+    return {
+      action: 'chat',
+      response: aiResponse.description,
+      audioDataUri: ttsResponse.audioDataUri,
+    };
+  } catch (error) {
+    console.error('Error handling image message:', error);
+    return {
+      action: 'error',
+      error: 'I am currently unable to process images. Please try again later.'
+    };
+  }
 }

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Bot, User, Send, Fingerprint, Camera, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { handleUserMessage } from '../actions';
+import { handleUserMessage, handleImageMessage } from '../actions';
 import type { ChatMessage } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import VoiceRecorder from './voice-recorder';
+import CameraView from './camera-view';
 
 export default function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -31,6 +32,7 @@ export default function ChatInterface() {
   const [isLoading, setIsLoading] = useState(false);
   const [showUnlockDialog, setShowUnlockDialog] = useState(false);
   const [unlockFile, setUnlockFile] = useState<{ id: string, name: string } | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -82,6 +84,34 @@ export default function ChatInterface() {
       console.error(error);
       const errorMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: "Sorry, I encountered an error. Please try again." };
       setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleImageCapture = async (imageDataUri: string) => {
+    if (!imageDataUri || isLoading) return;
+
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: 'Here is an image I captured:',
+      imageUrl: imageDataUri,
+    };
+    setMessages(prev => [...prev, userMessage]);
+    setIsLoading(true);
+
+    try {
+      const result = await handleImageMessage(imageDataUri);
+      processAssistantResponse(result);
+    } catch (error) {
+      console.error(error);
+      const errorMessage: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        content: "Sorry, I encountered an error processing the image. Please try again."
+      };
+      setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
@@ -149,7 +179,10 @@ export default function ChatInterface() {
                 message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
               )}>
                 <p className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: message.content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
-                 {message.isFile && <Button variant="secondary" className="mt-2" onClick={() => handleDownloadFile(message.fileName)}>Download File</Button>}
+                {message.imageUrl && (
+                  <img src={message.imageUrl} alt="User capture" className="mt-2 rounded-lg max-w-full h-auto" />
+                )}
+                {message.isFile && <Button variant="secondary" className="mt-2" onClick={() => handleDownloadFile(message.fileName)}>Download File</Button>}
               </div>
               {message.role === 'user' && (
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">
@@ -190,7 +223,7 @@ export default function ChatInterface() {
               disabled={isLoading}
             />
             <div className="absolute right-3 top-3 flex items-center gap-2">
-               <Button type="button" size="icon" variant="ghost" className="rounded-full" disabled={isLoading}>
+               <Button type="button" size="icon" variant="ghost" className="rounded-full" disabled={isLoading} onClick={() => setIsCameraOpen(true)}>
                 <Camera className="h-5 w-5" />
                 <span className="sr-only">Use Camera</span>
               </Button>
@@ -234,8 +267,17 @@ export default function ChatInterface() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={isCameraOpen} onOpenChange={setIsCameraOpen}>
+        <DialogContent className="max-w-3xl">
+           <DialogHeader>
+            <DialogTitle>Camera</DialogTitle>
+            <DialogDescription>
+              Position the object in the frame and click capture.
+            </DialogDescription>
+          </DialogHeader>
+          <CameraView onCapture={handleImageCapture} onClose={() => setIsCameraOpen(false)} />
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
-
-    

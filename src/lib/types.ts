@@ -3,6 +3,7 @@ export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
   audioDataUri?: string;
+  imageUrl?: string;
   isFile?: boolean;
   fileName?: string;
   isUnlock?: boolean;
