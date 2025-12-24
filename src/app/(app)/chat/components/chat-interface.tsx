@@ -187,7 +187,12 @@ export default function ChatInterface() {
           </form>
         </div>
       </div>
-      <Dialog open={showUnlockDialog} onOpenChange={setShowUnlockDialog}>
+      <Dialog open={showUnlockDialog} onOpenChange={(isOpen) => {
+          setShowUnlockDialog(isOpen);
+          if (!isOpen) {
+            setUnlockFile(null);
+          }
+      }}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
