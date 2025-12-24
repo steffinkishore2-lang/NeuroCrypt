@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { MOCK_FILES } from '@/lib/data';
-import type { FileData } from '@/lib/types';
+import { MOCK_FILES, MOCK_AUDIT_LOGS } from '@/lib/data';
+import type { FileData, AuditLog } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -63,6 +63,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import AuditLogDialog from './components/audit-log-dialog';
 
 
 const fileIcons = {
@@ -99,10 +100,12 @@ export default function VaultPage() {
   const [isChangeKeyDialogOpen, setIsChangeKeyDialogOpen] = useState(false);
   const [isUnlockDialogOpen, setIsUnlockDialogOpen] = useState(false);
   const [isBiometricAuthOpen, setIsBiometricAuthOpen] = useState(false);
+  const [isAuditLogOpen, setIsAuditLogOpen] = useState(false);
 
   const [fileToDelete, setFileToDelete] = useState<FileWithStatus | null>(null);
   const [fileToChangeKey, setFileToChangeKey] = useState<FileWithStatus | null>(null);
   const [fileToUnlock, setFileToUnlock] = useState<FileWithStatus | null>(null);
+  const [fileForAudit, setFileForAudit] = useState<FileWithStatus | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -175,6 +178,11 @@ export default function VaultPage() {
     setNewSecretKey('');
     setIsChangeKeyDialogOpen(true);
   };
+  
+  const openAuditLogDialog = (file: FileWithStatus) => {
+    setFileForAudit(file);
+    setIsAuditLogOpen(true);
+  };
 
   const handleChangeSecretKey = () => {
     if (!fileToChangeKey || !newSecretKey.trim()) {
@@ -218,7 +226,6 @@ export default function VaultPage() {
   const handleUnlockAttempt = (key: string, fileToUnlock: FileWithStatus | null) => {
     if (!fileToUnlock) return;
     
-    // Simple case-insensitive check
     const isKeyCorrect = key.trim().toLowerCase() === fileToUnlock.secretKey.trim().toLowerCase();
 
     if (isKeyCorrect) {
@@ -318,11 +325,7 @@ export default function VaultPage() {
                         Change Secret Key
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        onSelect={() =>
-                          toast({
-                            description: 'This feature is not yet implemented.',
-                          })
-                        }
+                        onSelect={() => openAuditLogDialog(file)}
                       >
                         <History className="mr-2 h-4 w-4" />
                         View Audit Log
@@ -342,7 +345,7 @@ export default function VaultPage() {
                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openUnlockDialog(file)}>
+                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleUnlockAttempt(file.secretKey, file)}>
                            <KeyRound className="h-4 w-4" />
                         </Button>
                       </TooltipTrigger>
@@ -543,6 +546,14 @@ export default function VaultPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Audit Log Dialog */}
+      <AuditLogDialog 
+        isOpen={isAuditLogOpen} 
+        onOpenChange={setIsAuditLogOpen} 
+        file={fileForAudit}
+        auditLogs={MOCK_AUDIT_LOGS.filter(log => log.fileId === fileForAudit?.id)}
+      />
 
 
       {/* Delete File Alert Dialog */}

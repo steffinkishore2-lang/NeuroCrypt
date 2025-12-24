@@ -17,3 +17,12 @@ export type FileData = {
   dateAdded: string;
   isUnlocked?: boolean;
 };
+
+export type AuditLog = {
+  id: string;
+  fileId: string;
+  timestamp: string;
+  user: string;
+  action: 'created' | 'unlocked' | 'locked' | 'key-changed' | 'deleted' | 'failed-unlock';
+  details?: string;
+};
