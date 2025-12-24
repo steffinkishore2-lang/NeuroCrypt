@@ -54,7 +54,7 @@ export default function AppHeader() {
               <Settings className="h-5 w-5" />
               Settings
             </Link>
-            <Link href="#" className="mt-auto flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
+            <Link href="/chat" className="mt-auto flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
               <LifeBuoy className="h-5 w-5" />
               Help
             </Link>
@@ -93,7 +93,9 @@ export default function AppHeader() {
           <DropdownMenuItem asChild>
             <Link href="/settings">Settings</Link>
           </DropdownMenuItem>
-          <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/chat">Support</Link>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem>Logout</DropdownMenuItem>
         </DropdownMenuContent>
