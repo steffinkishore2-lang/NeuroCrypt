@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { handleVoiceMessage } from '../actions';
+import type { ChatMessage } from '@/lib/types';
 
 interface VoiceRecorderProps {
-  onVoiceSubmit: (text: string) => void;
+  onVoiceSubmit: (message: Omit<ChatMessage, 'id' | 'role'>) => void;
   disabled?: boolean;
 }
 
@@ -28,10 +29,11 @@ export default function VoiceRecorder({ onVoiceSubmit, disabled }: VoiceRecorder
           audioChunksRef.current.push(event.data);
         };
         mediaRecorderRef.current.onstop = () => {
-          // The handleStopRecording logic will be called here
           const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
           handleTranscription(audioBlob);
           audioChunksRef.current = [];
+           // Stop all media tracks to turn off the microphone indicator
+          stream.getTracks().forEach(track => track.stop());
         };
         mediaRecorderRef.current.start();
         setIsRecording(true);
@@ -63,11 +65,11 @@ export default function VoiceRecorder({ onVoiceSubmit, disabled }: VoiceRecorder
         const result = await handleVoiceMessage(base64Audio);
         
         if (result.action === 'unlock') {
-           onVoiceSubmit(`Unlocking file: ${result.fileName}`);
+           onVoiceSubmit({ content: `Secret key recognized for file: **${result.fileName}**. Please provide authentication.`, isUnlock: true, unlockFile: { id: result.fileId, name: result.fileName }});
         } else if(result.action === 'chat') {
-           onVoiceSubmit(result.response);
+           onVoiceSubmit({ content: result.response });
         } else {
-           onVoiceSubmit(result.error);
+           onVoiceSubmit({ content: result.error });
         }
 
       } catch (error) {
@@ -95,8 +97,10 @@ export default function VoiceRecorder({ onVoiceSubmit, disabled }: VoiceRecorder
     <Button type="button" size="icon" className="rounded-full" onClick={toggleRecording} disabled={disabled || isLoading}>
       {isLoading ? (
         <Loader2 className="h-5 w-5 animate-spin" />
+      ) : isRecording ? (
+        <StopCircle className={cn("h-5 w-5", isRecording && "text-red-500 animate-pulse")} />
       ) : (
-        <Mic className={cn("h-5 w-5", isRecording && "text-red-500 animate-pulse")} />
+        <Mic className="h-5 w-5" />
       )}
       <span className="sr-only">{isRecording ? 'Stop Recording' : 'Start Recording'}</span>
     </Button>

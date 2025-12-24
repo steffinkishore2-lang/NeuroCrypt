@@ -41,8 +41,22 @@ export default function ChatInterface() {
 
   useEffect(scrollToBottom, [messages]);
 
-  const handleSubmit = async (e?: React.FormEvent<HTMLFormElement>, text: string = input) => {
-    if (e) e.preventDefault();
+  const processAssistantResponse = (result: Awaited<ReturnType<typeof handleUserMessage>>) => {
+    if (result.action === 'unlock') {
+      setUnlockFile({ id: result.fileId, name: result.fileName });
+      setShowUnlockDialog(true);
+      const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: `Secret key recognized for file: **${result.fileName}**. Please provide authentication.` };
+      setMessages((prev) => [...prev, assistantMessage]);
+    } else if (result.action === 'chat') {
+      const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.response };
+      setMessages((prev) => [...prev, assistantMessage]);
+    } else if (result.action === 'error') {
+      const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.error };
+      setMessages((prev) => [...prev, assistantMessage]);
+    }
+  }
+
+  const handleSubmit = async (text: string = input) => {
     if (!text.trim() || isLoading) return;
 
     const userMessage: ChatMessage = { id: crypto.randomUUID(), role: 'user', content: text };
@@ -52,25 +66,23 @@ export default function ChatInterface() {
 
     try {
       const result = await handleUserMessage(text);
-      
-      if (result.action === 'unlock') {
-        setUnlockFile({ id: result.fileId, name: result.fileName });
-        setShowUnlockDialog(true);
-        const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: `Secret key recognized for file: ${result.fileName}. Please provide authentication.` };
-        setMessages((prev) => [...prev, assistantMessage]);
-      } else if (result.action === 'chat') {
-        const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.response };
-        setMessages((prev) => [...prev, assistantMessage]);
-      } else if (result.action === 'error') {
-        const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.error };
-        setMessages((prev) => [...prev, assistantMessage]);
-      }
+      processAssistantResponse(result);
     } catch (error) {
       console.error(error);
       const errorMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: "Sorry, I encountered an error. Please try again." };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const onVoiceSubmit = (message: Omit<ChatMessage, 'id' | 'role'>) => {
+    const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', ...message };
+    setMessages(prev => [...prev, assistantMessage]);
+
+    if (message.isUnlock && message.unlockFile) {
+      setUnlockFile(message.unlockFile);
+      setShowUnlockDialog(true);
     }
   };
 
@@ -90,10 +102,6 @@ export default function ChatInterface() {
     setMessages(prev => [...prev, unlockedMessage]);
     setShowUnlockDialog(false);
     setUnlockFile(null);
-  };
-
-  const onVoiceSubmit = (text: string) => {
-      handleSubmit(undefined, text);
   };
   
   const handleDownloadFile = (fileName?: string) => {
@@ -148,7 +156,7 @@ export default function ChatInterface() {
           <div ref={messagesEndRef} />
         </div>
         <div className="border-t bg-card p-4">
-          <form onSubmit={handleSubmit} className="relative">
+          <form onSubmit={(e) => { e.preventDefault(); handleSubmit(input); }} className="relative">
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -157,7 +165,7 @@ export default function ChatInterface() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  handleSubmit();
+                  handleSubmit(input);
                 }
               }}
               disabled={isLoading}

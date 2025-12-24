@@ -56,6 +56,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { buttonVariants } from '@/components/ui/button';
+import { voiceBasedUnlock } from '@/ai/flows/voice-based-unlock';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
 
 const fileIcons = {
   document: <FileText className="h-8 w-8 text-muted-foreground" />,
@@ -173,10 +181,16 @@ export default function VaultPage() {
     setIsUnlockDialogOpen(true);
   };
 
-  const handleUnlockAttempt = () => {
+  const handleUnlockAttempt = async (key: string) => {
     if (!fileToUnlock) return;
     
-    if (enteredSecretKey.trim().toLowerCase() === fileToUnlock.secretKey.toLowerCase()) {
+    // Use AI to verify key
+    const result = await voiceBasedUnlock({
+        voiceDataUri: `data:text/plain;base64,${Buffer.from(key).toString('base64')}`,
+        expectedKey: fileToUnlock.secretKey,
+    });
+
+    if (result.isUnlocked) {
       setIsUnlockDialogOpen(false);
       setIsBiometricAuthOpen(true);
     } else {
@@ -227,99 +241,113 @@ export default function VaultPage() {
           </Button>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {files.map((file) => (
-            <Card key={file.id} className="flex flex-col">
-              <CardHeader className="flex flex-row items-start justify-between pb-2">
-                <div className="flex items-start gap-4">
-                  {fileIcons[file.type]}
-                  <CardTitle className="text-base font-medium leading-tight">
-                    {file.name}
-                  </CardTitle>
-                </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="-mt-2 -mr-2 h-8 w-8 flex-shrink-0"
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => openUnlockDialog(file)} disabled={file.isUnlocked}>
-                      <Unlock className="mr-2 h-4 w-4" />
-                      Unlock File
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => handleDownloadFile(file.name)} disabled={!file.isUnlocked}>
-                      <Download className="mr-2 h-4 w-4" />
-                      Download
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => openChangeKeyDialog(file)}
-                      disabled={!file.isUnlocked}
-                    >
-                      <KeyRound className="mr-2 h-4 w-4" />
-                      Change Secret Key
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        toast({
-                          description: 'This feature is not yet implemented.',
-                        })
-                      }
-                    >
-                      <History className="mr-2 h-4 w-4" />
-                      View Audit Log
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
-                      onSelect={() => openDeleteDialog(file)}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Delete File
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </CardHeader>
-              <CardContent className="flex-grow">
-                <div className="flex space-x-4 text-sm text-muted-foreground">
-                  <div className="flex items-center">Size: {file.size}</div>
-                  <div>|</div>
-                  <div className="flex items-center">
-                    Added: {file.dateAdded}
+          <TooltipProvider>
+            {files.map((file) => (
+              <Card key={file.id} className="flex flex-col">
+                <CardHeader className="flex flex-row items-start justify-between pb-2">
+                  <div className="flex items-start gap-4">
+                    {fileIcons[file.type]}
+                    <CardTitle className="text-base font-medium leading-tight pt-1">
+                      {file.name}
+                    </CardTitle>
                   </div>
-                </div>
-              </CardContent>
-              <CardFooter className="flex justify-between items-center">
-                 {file.isUnlocked ? (
-                  <>
-                    <Badge variant="secondary" className="flex items-center gap-2 bg-green-500/10 text-green-400 border-green-500/20">
-                      <Unlock className="h-3 w-3" />
-                      Unlocked
-                    </Badge>
-                     <Button variant="secondary" size="sm" onClick={() => handleDownloadFile(file.name)}>
-                      <Download className="mr-2 h-4 w-4" />
-                      Open
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Badge variant="outline" className="flex items-center gap-2">
-                      <Lock className="h-3 w-3" />
-                      Locked
-                    </Badge>
-                    <Button variant="secondary" size="sm" onClick={() => openUnlockDialog(file)}>
-                       <Unlock className="mr-2 h-4 w-4" />
-                      Unlock
-                    </Button>
-                  </>
-                )}
-              </CardFooter>
-            </Card>
-          ))}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="-mt-2 -mr-2 h-8 w-8 flex-shrink-0"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => openUnlockDialog(file)} disabled={file.isUnlocked}>
+                        <Unlock className="mr-2 h-4 w-4" />
+                        Unlock File
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleDownloadFile(file.name)} disabled={!file.isUnlocked}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Download
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onSelect={() => openChangeKeyDialog(file)}
+                        disabled={!file.isUnlocked}
+                      >
+                        <KeyRound className="mr-2 h-4 w-4" />
+                        Change Secret Key
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          toast({
+                            description: 'This feature is not yet implemented.',
+                          })
+                        }
+                      >
+                        <History className="mr-2 h-4 w-4" />
+                        View Audit Log
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive-foreground focus:bg-destructive"
+                        onSelect={() => openDeleteDialog(file)}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete File
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </CardHeader>
+                <CardContent className="flex-grow space-y-2">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <KeyRound className="h-4 w-4" />
+                    <span>Secret Key:</span>
+                    <Badge variant="outline" className="font-code">{file.secretKey}</Badge>
+                  </div>
+                  <div className="flex space-x-4 text-sm text-muted-foreground">
+                    <div className="flex items-center">Size: {file.size}</div>
+                    <div>|</div>
+                    <div className="flex items-center">
+                      Added: {file.dateAdded}
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter className="flex justify-between items-center">
+                   {file.isUnlocked ? (
+                    <>
+                      <Badge variant="secondary" className="flex items-center gap-2 bg-green-500/10 text-green-400 border-green-500/20">
+                        <Unlock className="h-3 w-3" />
+                        Unlocked
+                      </Badge>
+                       <Button variant="secondary" size="sm" onClick={() => handleDownloadFile(file.name)}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Open
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Badge variant="outline" className="flex items-center gap-2">
+                        <Lock className="h-3 w-3" />
+                        Locked
+                      </Badge>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" onClick={() => openUnlockDialog(file)}>
+                             <KeyRound className="h-4 w-4" />
+                             <span className="sr-only">Unlock with key</span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Unlock with secret key</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </>
+                  )}
+                </CardFooter>
+              </Card>
+            ))}
+          </TooltipProvider>
         </div>
       </div>
 
@@ -407,7 +435,10 @@ export default function VaultPage() {
               <span className="font-semibold text-foreground">
                 {fileToUnlock?.name}
               </span>{' '}
-              to proceed.
+              to proceed. The key is{' '}
+              <span className="font-semibold text-foreground font-code bg-muted px-1 py-0.5 rounded">
+                {fileToUnlock?.secretKey}
+              </span>.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -421,7 +452,7 @@ export default function VaultPage() {
                 onChange={(e) => setEnteredSecretKey(e.target.value)}
                 className="col-span-3"
                 placeholder="Enter secret key"
-                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt()}
+                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt(enteredSecretKey)}
               />
             </div>
           </div>
@@ -429,7 +460,7 @@ export default function VaultPage() {
             <Button variant="outline" onClick={() => setIsUnlockDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleUnlockAttempt}>Unlock</Button>
+            <Button onClick={() => handleUnlockAttempt(enteredSecretKey)}>Unlock</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -490,5 +521,3 @@ export default function VaultPage() {
     </>
   );
 }
-
-    

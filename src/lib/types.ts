@@ -4,6 +4,8 @@ export type ChatMessage = {
   content: string;
   isFile?: boolean;
   fileName?: string;
+  isUnlock?: boolean;
+  unlockFile?: { id: string, name: string };
 };
 
 export type FileData = {

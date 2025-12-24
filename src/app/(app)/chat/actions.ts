@@ -75,19 +75,12 @@ export async function handleVoiceMessage(
       // Continue to the next key if one fails
     }
   }
-
-  // If no key matched, return a chat response.
-  try {
-    const aiResponse = await chatbotResponse({ query: "I tried to unlock a file with my voice but it didn't work." });
-    return {
-      action: 'chat',
-      response: aiResponse.response,
-    };
-  } catch (error) {
-    console.error('Error calling chatbot AI:', error);
-    return {
-      action: 'error',
-      error: 'I could not understand your voice command. Please try again.'
-    };
-  }
+  
+  // If no key matched, let the user know.
+  // We don't call the chatbot here because it could be a failed voice attempt
+  // and we don't want to transcribe it into a query.
+  return {
+    action: 'error',
+    error: "I couldn't match that to a secret key. Please try speaking clearly, or type the key in the chat."
+  };
 }
