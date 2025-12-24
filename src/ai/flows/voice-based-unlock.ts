@@ -51,9 +51,9 @@ const voiceBasedUnlockFlow = ai.defineFlow(
 
       const transcribedText = transcriptionResult.text;
       
-      // Simple string comparison (case-insensitive, ignoring punctuation)
-      const formattedTranscribedText = transcribedText.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
-      const formattedExpectedKey = input.expectedKey.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+      // Lenient string comparison (case-insensitive, trimmed)
+      const formattedTranscribedText = transcribedText.trim().toLowerCase();
+      const formattedExpectedKey = input.expectedKey.trim().toLowerCase();
 
       const isValidKey = formattedTranscribedText.includes(formattedExpectedKey);
 
