@@ -37,6 +37,7 @@ export default function ChatInterface() {
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -89,13 +90,13 @@ export default function ChatInterface() {
     }
   };
 
-  const handleImageCapture = async (imageDataUri: string) => {
+  const handleImageSubmit = async (imageDataUri: string, source: 'camera' | 'upload') => {
     if (!imageDataUri || isLoading) return;
 
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
-      content: 'Here is an image I captured:',
+      content: source === 'camera' ? 'Here is an image I captured:' : 'Here is an image I uploaded:',
       imageUrl: imageDataUri,
     };
     setMessages(prev => [...prev, userMessage]);
@@ -115,6 +116,34 @@ export default function ChatInterface() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleImageCapture = (imageDataUri: string) => {
+    handleImageSubmit(imageDataUri, 'camera');
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const imageDataUri = e.target?.result as string;
+        if (imageDataUri) {
+            handleImageSubmit(imageDataUri, 'upload');
+        }
+      };
+      reader.readAsDataURL(file);
+    } else if (file) {
+        toast({
+            variant: "destructive",
+            title: "Unsupported File Type",
+            description: "Currently, only image files can be uploaded.",
+        });
+    }
+  };
+  
+  const handleAttachClick = () => {
+    fileInputRef.current?.click();
   };
 
   const onVoiceSubmit = (message: Omit<ChatMessage, 'id' | 'role'>) => {
@@ -165,6 +194,13 @@ export default function ChatInterface() {
   return (
     <>
       <audio ref={audioRef} hidden />
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        onChange={handleFileChange}
+        className="hidden" 
+        accept="image/*"
+      />
       <div className="relative flex h-[calc(100vh-8rem)] flex-col rounded-xl bg-card shadow-lg">
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {messages.map((message) => (
@@ -227,7 +263,7 @@ export default function ChatInterface() {
                 <Camera className="h-5 w-5" />
                 <span className="sr-only">Use Camera</span>
               </Button>
-               <Button type="button" size="icon" variant="ghost" className="rounded-full" disabled={isLoading}>
+               <Button type="button" size="icon" variant="ghost" className="rounded-full" disabled={isLoading} onClick={handleAttachClick}>
                 <Paperclip className="h-5 w-5" />
                 <span className="sr-only">Attach file</span>
               </Button>
