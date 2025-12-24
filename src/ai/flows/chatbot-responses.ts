@@ -26,14 +26,33 @@ export async function chatbotResponse(input: ChatbotResponseInput): Promise<Chat
   return chatbotResponseFlow(input);
 }
 
+const getSystemStatus = ai.defineTool(
+  {
+    name: 'getSystemStatus',
+    description: 'Returns the current operational status of the NeuroCrypt application services.',
+    inputSchema: z.object({}),
+    outputSchema: z.string(),
+  },
+  async () => {
+    // In a real application, this would check database connections, API health, etc.
+    return "All systems are fully operational. Voice authentication, file vault, and anomaly detection are online.";
+  }
+);
+
+
 const chatbotResponsePrompt = ai.definePrompt({
   name: 'chatbotResponsePrompt',
   input: {schema: ChatbotResponseInputSchema},
   output: {schema: ChatbotResponseOutputSchema},
-  prompt: `You are a helpful and informative chatbot designed to assist users with a secure file vault application.
+  tools: [getSystemStatus],
+  prompt: `You are a helpful and informative chatbot designed to assist users with a secure file vault application called NeuroCrypt.
 
-  Respond to the following user query:
-  {{query}}
+If the user asks about the status of the application, or if services are "down" or "not working", use the getSystemStatus tool to provide them with an update.
+
+Otherwise, provide a helpful and friendly response to their query.
+
+Respond to the following user query:
+{{query}}
   `,
 });
 
