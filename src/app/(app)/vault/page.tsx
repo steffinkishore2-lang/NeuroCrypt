@@ -181,7 +181,7 @@ export default function VaultPage() {
     setIsUnlockDialogOpen(true);
   };
 
-  const handleUnlockAttempt = async (key: string) => {
+  const handleUnlockAttempt = async (key: string, fileToUnlock: FileWithStatus | null) => {
     if (!fileToUnlock) return;
     
     // Use AI to verify key
@@ -191,13 +191,14 @@ export default function VaultPage() {
     });
 
     if (result.isUnlocked) {
-      setIsUnlockDialogOpen(false);
+      if(isUnlockDialogOpen) setIsUnlockDialogOpen(false);
+      setFileToUnlock(fileToUnlock); // Make sure fileToUnlock is set for biometric auth
       setIsBiometricAuthOpen(true);
     } else {
       toast({
         variant: 'destructive',
         title: 'Incorrect Secret Key',
-        description: 'The key you entered does not match. Please try again.',
+        description: 'The key provided does not match. Please try again.',
       });
     }
   };
@@ -333,7 +334,7 @@ export default function VaultPage() {
                       </Badge>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" onClick={() => openUnlockDialog(file)}>
+                           <Button variant="ghost" size="icon" onClick={() => handleUnlockAttempt(file.secretKey, file)}>
                              <KeyRound className="h-4 w-4" />
                              <span className="sr-only">Unlock with key</span>
                           </Button>
@@ -435,10 +436,7 @@ export default function VaultPage() {
               <span className="font-semibold text-foreground">
                 {fileToUnlock?.name}
               </span>{' '}
-              to proceed. The key is{' '}
-              <span className="font-semibold text-foreground font-code bg-muted px-1 py-0.5 rounded">
-                {fileToUnlock?.secretKey}
-              </span>.
+              to proceed.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -452,7 +450,7 @@ export default function VaultPage() {
                 onChange={(e) => setEnteredSecretKey(e.target.value)}
                 className="col-span-3"
                 placeholder="Enter secret key"
-                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt(enteredSecretKey)}
+                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt(enteredSecretKey, fileToUnlock)}
               />
             </div>
           </div>
@@ -460,7 +458,7 @@ export default function VaultPage() {
             <Button variant="outline" onClick={() => setIsUnlockDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => handleUnlockAttempt(enteredSecretKey)}>Unlock</Button>
+            <Button onClick={() => handleUnlockAttempt(enteredSecretKey, fileToUnlock)}>Unlock</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
