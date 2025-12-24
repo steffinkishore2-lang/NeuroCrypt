@@ -11,20 +11,30 @@ type HandleMessageResult =
 
 export async function handleUserMessage(message: string): Promise<HandleMessageResult> {
   // In a real app, keys would be hashed and checked against a database.
-  // For this demo, we'll do a simple string match against our mock data.
-  const trimmedMessage = message.trim().toLowerCase();
+  // For this demo, we'll try to match against *any* file's secret key.
+  for (const file of MOCK_FILES) {
+    try {
+      // We can use the voice unlock flow for text as well by simulating a data URI.
+      // The AI is smart enough to handle the "transcription" of plain text.
+      const result = await voiceBasedUnlock({
+        voiceDataUri: `data:text/plain;base64,${Buffer.from(message).toString('base64')}`,
+        expectedKey: file.secretKey,
+      });
 
-  const fileToUnlock = MOCK_FILES.find(file => file.secretKey.toLowerCase() === trimmedMessage);
-
-  if (fileToUnlock) {
-    return {
-      action: 'unlock',
-      fileId: fileToUnlock.id,
-      fileName: fileToUnlock.name,
-    };
+      if (result.isUnlocked) {
+        return {
+          action: 'unlock',
+          fileId: file.id,
+          fileName: file.name,
+        };
+      }
+    } catch (error) {
+      console.error(`Error during text unlock for key "${file.secretKey}":`, error);
+      // Continue to the next key if one fails
+    }
   }
 
-  // If it's not a key, treat it as a normal chat message.
+  // If no key matched, treat it as a normal chat message.
   try {
     const aiResponse = await chatbotResponse({ query: message });
     return {
