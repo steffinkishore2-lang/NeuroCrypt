@@ -38,16 +38,16 @@ const prompt = ai.definePrompt({
   name: 'analyzeAccessPatternsPrompt',
   input: {schema: AnomalyDetectionInputSchema},
   output: {schema: AnomalyDetectionOutputSchema},
-  prompt: `You are a proactive security analyst tasked with identifying unusual access patterns in NeuroGuard vault usage.
-
-  Analyze the following access logs. Your report must include:
-  1. A summary of the overall access patterns.
-  2. A list of any detected anomalies. Focus on patterns that deviate from typical user behavior, such as unusual access times, frequency, or file access combinations.
-  3. The reasoning behind why these patterns are considered anomalous.
-  4. A list of clear, actionable recommendations to mitigate the identified anomalies (e.g., 'Block IP address 203.0.113.88' or 'Verify activity with user alex').
+  prompt: `You are a security analyst for NeuroGuard. Analyze the following access logs.
+  
+  Your analysis MUST include the following, in this order:
+  - summary: A brief summary of the overall access patterns.
+  - anomalies: A list of any detected anomalies. If there are none, return an empty array.
+  - reasoning: Explain why the detected patterns are anomalous.
+  - recommendations: A list of actionable steps to take in response to the anomalies.
 
   Access Logs:
-  {{accessLogs}}`,
+  {{{accessLogs}}}`,
 });
 
 const analyzeAccessPatternsFlow = ai.defineFlow(
