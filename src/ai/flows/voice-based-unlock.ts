@@ -36,32 +36,6 @@ export async function voiceBasedUnlock(input: VoiceBasedUnlockInput): Promise<Vo
   return voiceBasedUnlockFlow(input);
 }
 
-async function toWav(
-  pcmData: Buffer,
-  channels = 1,
-  rate = 24000,
-  sampleWidth = 2
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const writer = new wav.Writer({
-      channels,
-      sampleRate: rate,
-      bitDepth: sampleWidth * 8,
-    });
-
-    let bufs = [] as any[];
-    writer.on('error', reject);
-    writer.on('data', function (d) {
-      bufs.push(d);
-    });
-    writer.on('end', function () {
-      resolve(Buffer.concat(bufs).toString('base64'));
-    });
-
-    writer.write(pcmData);
-    writer.end();
-  });
-}
 
 const voiceBasedUnlockFlow = ai.defineFlow(
   {
@@ -71,44 +45,26 @@ const voiceBasedUnlockFlow = ai.defineFlow(
   },
   async input => {
     try {
-      // 1. Convert voice data to text
-      const {media} = await ai.generate({
-        model: ai.model,
-        prompt: input.voiceDataUri,
-        config: {
-          responseModalities: ['AUDIO'],
-        },
-      });
-
-      if (!media) {
-        throw new Error('no media returned');
-      }
-
-      const audioBuffer = Buffer.from(
-        media.url.substring(media.url.indexOf(',') + 1),
-        'base64'
-      );
-      const convertedWav = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
-
       const transcriptionResult = await ai.generate({
-        model: ai.model,
-        prompt: convertedWav,
+          prompt: input.voiceDataUri,
       });
 
       const transcribedText = transcriptionResult.text;
+      
+      // Simple string comparison (case-insensitive, ignoring punctuation)
+      const formattedTranscribedText = transcribedText.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+      const formattedExpectedKey = input.expectedKey.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
 
-      // 2. Validate the transcribed text against the expected key
-      const isValidKey = transcribedText?.trim() === input.expectedKey.trim();
+      const isValidKey = formattedTranscribedText.includes(formattedExpectedKey);
 
-      // 3. Placeholder for biometric validation (replace with actual implementation)
-      const isBiometricValid = !!input.biometricData; // Assume true if biometric data is provided
+      // Biometric validation is optional and currently simulated
+      const isBiometricValid = true; 
 
-      // 4. Determine if the file should be unlocked
       const isUnlocked = isValidKey && isBiometricValid;
 
       return {
         isUnlocked,
-        message: isUnlocked ? 'File unlocked successfully.' : 'Unlock failed. Please check your voice key and biometric data.',
+        message: isUnlocked ? 'File unlocked successfully.' : 'Unlock failed. The spoken key did not match.',
       };
     } catch (error: any) {
       console.error('Error during voice-based unlock:', error);

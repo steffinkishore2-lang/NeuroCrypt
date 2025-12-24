@@ -5,6 +5,7 @@ import { Mic, StopCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { handleVoiceMessage } from '../actions';
 
 interface VoiceRecorderProps {
   onVoiceSubmit: (text: string) => void;
@@ -22,11 +23,16 @@ export default function VoiceRecorder({ onVoiceSubmit, disabled }: VoiceRecorder
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorderRef.current = new MediaRecorder(stream);
+        mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'audio/webm' });
         mediaRecorderRef.current.ondataavailable = (event) => {
           audioChunksRef.current.push(event.data);
         };
-        mediaRecorderRef.current.onstop = handleStopRecording;
+        mediaRecorderRef.current.onstop = () => {
+          // The handleStopRecording logic will be called here
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          handleTranscription(audioBlob);
+          audioChunksRef.current = [];
+        };
         mediaRecorderRef.current.start();
         setIsRecording(true);
       } catch (err) {
@@ -40,32 +46,46 @@ export default function VoiceRecorder({ onVoiceSubmit, disabled }: VoiceRecorder
     }
   };
 
-  const handleStopRecording = async () => {
-    if (mediaRecorderRef.current) {
-      const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-      audioChunksRef.current = [];
-      setIsLoading(true);
-
-      // Simulate transcription as the Genkit flow is a black box.
-      // In a real app, you would send `audioBlob` or a base64 string to a speech-to-text API.
-      setTimeout(() => {
-        const simulatedKeys = ['alpha-7', 'electric sheep', 'jupiter moon', '42'];
-        const simulatedTranscription = simulatedKeys[Math.floor(Math.random() * simulatedKeys.length)];
-
-        toast({
-          title: "Voice Input (Simulated)",
-          description: `Transcribed as: "${simulatedTranscription}"`,
-        });
-        onVoiceSubmit(simulatedTranscription);
-        setIsLoading(false);
-      }, 1500);
+  const handleStopRecording = () => {
+     if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
     }
   };
+
+  const handleTranscription = async (audioBlob: Blob) => {
+    setIsLoading(true);
+    const reader = new FileReader();
+    reader.readAsDataURL(audioBlob);
+    reader.onloadend = async () => {
+      const base64Audio = reader.result as string;
+      try {
+        const result = await handleVoiceMessage(base64Audio);
+        
+        if (result.action === 'unlock') {
+           onVoiceSubmit(`Unlocking file: ${result.fileName}`);
+        } else if(result.action === 'chat') {
+           onVoiceSubmit(result.response);
+        } else {
+           onVoiceSubmit(result.error);
+        }
+
+      } catch (error) {
+        console.error("Error handling voice message:", error);
+        toast({
+          variant: "destructive",
+          title: "Voice Command Failed",
+          description: "Could not process your voice input. Please try again.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+  }
   
   const toggleRecording = () => {
     if (isRecording) {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
+      handleStopRecording();
     } else {
       handleStartRecording();
     }
