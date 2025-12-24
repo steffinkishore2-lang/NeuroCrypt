@@ -22,6 +22,8 @@ import {
   Trash2,
   KeyRound,
   History,
+  Unlock,
+  Fingerprint,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -60,15 +62,24 @@ const fileIcons = {
   other: <FileIcon className="h-8 w-8 text-muted-foreground" />,
 };
 
+type FileWithStatus = FileData & { isUnlocked?: boolean };
+
 export default function VaultPage() {
-  const [files, setFiles] = useState<FileData[]>(MOCK_FILES);
+  const [files, setFiles] = useState<FileWithStatus[]>(MOCK_FILES);
   const [isAddFileDialogOpen, setIsAddFileDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isChangeKeyDialogOpen, setIsChangeKeyDialogOpen] = useState(false);
-  const [fileToDelete, setFileToDelete] = useState<FileData | null>(null);
-  const [fileToChangeKey, setFileToChangeKey] = useState<FileData | null>(null);
+  const [isUnlockDialogOpen, setIsUnlockDialogOpen] = useState(false);
+  const [isBiometricAuthOpen, setIsBiometricAuthOpen] = useState(false);
+
+  const [fileToDelete, setFileToDelete] = useState<FileWithStatus | null>(null);
+  const [fileToChangeKey, setFileToChangeKey] = useState<FileWithStatus | null>(null);
+  const [fileToUnlock, setFileToUnlock] = useState<FileWithStatus | null>(null);
+
   const [newFileName, setNewFileName] = useState('');
   const [newSecretKey, setNewSecretKey] = useState('');
+  const [enteredSecretKey, setEnteredSecretKey] = useState('');
+  
   const { toast } = useToast();
 
   const handleAddFile = () => {
@@ -80,13 +91,14 @@ export default function VaultPage() {
       });
       return;
     }
-    const newFile: FileData = {
+    const newFile: FileWithStatus = {
       id: (files.length + 1).toString(),
       name: newFileName,
       type: 'document',
       size: '1 KB',
       secretKey: `secret-${Math.floor(Math.random() * 1000)}`,
       dateAdded: new Date().toISOString().split('T')[0],
+      isUnlocked: false,
     };
     setFiles([newFile, ...files]);
     setIsAddFileDialogOpen(false);
@@ -97,7 +109,7 @@ export default function VaultPage() {
     });
   };
 
-  const openDeleteDialog = (file: FileData) => {
+  const openDeleteDialog = (file: FileWithStatus) => {
     setFileToDelete(file);
     setIsDeleteDialogOpen(true);
   };
@@ -114,7 +126,7 @@ export default function VaultPage() {
     }
   };
 
-  const openChangeKeyDialog = (file: FileData) => {
+  const openChangeKeyDialog = (file: FileWithStatus) => {
     setFileToChangeKey(file);
     setNewSecretKey('');
     setIsChangeKeyDialogOpen(true);
@@ -143,6 +155,40 @@ export default function VaultPage() {
     setIsChangeKeyDialogOpen(false);
     setFileToChangeKey(null);
     setNewSecretKey('');
+  };
+
+  const openUnlockDialog = (file: FileWithStatus) => {
+    setFileToUnlock(file);
+    setEnteredSecretKey('');
+    setIsUnlockDialogOpen(true);
+  };
+
+  const handleUnlockAttempt = () => {
+    if (!fileToUnlock) return;
+    
+    if (enteredSecretKey.trim().toLowerCase() === fileToUnlock.secretKey.toLowerCase()) {
+      setIsUnlockDialogOpen(false);
+      setIsBiometricAuthOpen(true);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Incorrect Secret Key',
+        description: 'The key you entered does not match. Please try again.',
+      });
+    }
+  };
+  
+  const handleBiometricAuth = () => {
+    if (!fileToUnlock) return;
+
+    setFiles(files.map(f => f.id === fileToUnlock.id ? { ...f, isUnlocked: true } : f));
+    toast({
+      title: 'Authentication Successful',
+      description: `Unlocking file: ${fileToUnlock.name}`,
+    });
+    
+    setIsBiometricAuthOpen(false);
+    setFileToUnlock(null);
   };
 
 
@@ -183,6 +229,11 @@ export default function VaultPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => openUnlockDialog(file)}>
+                      <Unlock className="mr-2 h-4 w-4" />
+                      Unlock File
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onSelect={() => openChangeKeyDialog(file)}
                     >
@@ -220,10 +271,17 @@ export default function VaultPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Badge variant="outline" className="flex items-center gap-2">
-                  <Lock className="h-3 w-3" />
-                  Locked
-                </Badge>
+                 {file.isUnlocked ? (
+                  <Badge variant="secondary" className="flex items-center gap-2 bg-green-500/10 text-green-400 border-green-500/20">
+                    <Unlock className="h-3 w-3" />
+                    Unlocked
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="flex items-center gap-2">
+                    <Lock className="h-3 w-3" />
+                    Locked
+                  </Badge>
+                )}
               </CardFooter>
             </Card>
           ))}
@@ -300,6 +358,67 @@ export default function VaultPage() {
               Cancel
             </Button>
             <Button onClick={handleChangeSecretKey}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Unlock File Dialog */}
+      <Dialog open={isUnlockDialogOpen} onOpenChange={setIsUnlockDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Unlock File</DialogTitle>
+            <DialogDescription>
+              Enter the secret key for{' '}
+              <span className="font-semibold text-foreground">
+                {fileToUnlock?.name}
+              </span>{' '}
+              to proceed.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="unlock-secret-key" className="text-right">
+                Secret Key
+              </Label>
+              <Input
+                id="unlock-secret-key"
+                value={enteredSecretKey}
+                onChange={(e) => setEnteredSecretKey(e.target.value)}
+                className="col-span-3"
+                placeholder="Enter secret key"
+                onKeyDown={(e) => e.key === 'Enter' && handleUnlockAttempt()}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsUnlockDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleUnlockAttempt}>Unlock</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Biometric Auth Dialog */}
+      <Dialog open={isBiometricAuthOpen} onOpenChange={setIsBiometricAuthOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Fingerprint /> Biometric Authentication
+            </DialogTitle>
+            <DialogDescription>
+              To unlock the file <Badge variant="secondary">{fileToUnlock?.name}</Badge>, please authenticate using your device.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center items-center py-8">
+            <Button size="icon" className="h-24 w-24 rounded-full animate-pulse" onClick={handleBiometricAuth}>
+                <Fingerprint className="h-12 w-12" />
+            </Button>
+          </div>
+          <DialogFooter>
+            <p className="text-xs text-muted-foreground text-center w-full">
+              This is a simulation. In a real application, this would trigger your device's biometric sensor.
+            </p>
           </DialogFooter>
         </DialogContent>
       </Dialog>

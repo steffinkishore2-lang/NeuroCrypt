@@ -13,4 +13,5 @@ export type FileData = {
   size: string;
   secretKey: string; // In a real app, this would be a hash
   dateAdded: string;
+  isUnlocked?: boolean;
 };
