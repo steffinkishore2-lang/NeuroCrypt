@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, User, Send, Fingerprint } from 'lucide-react';
+import { Bot, User, Send, Fingerprint, Camera, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { handleUserMessage } from '../actions';
@@ -180,7 +180,7 @@ export default function ChatInterface() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type your message or a secret key..."
-              className="min-h-[48px] resize-none rounded-2xl border bg-background p-4 pr-24"
+              className="min-h-[48px] resize-none rounded-2xl border bg-background p-4 pr-48"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -189,7 +189,15 @@ export default function ChatInterface() {
               }}
               disabled={isLoading}
             />
-            <div className="absolute right-3 top-3 flex gap-2">
+            <div className="absolute right-3 top-3 flex items-center gap-2">
+               <Button type="button" size="icon" variant="ghost" className="rounded-full" disabled={isLoading}>
+                <Camera className="h-5 w-5" />
+                <span className="sr-only">Use Camera</span>
+              </Button>
+               <Button type="button" size="icon" variant="ghost" className="rounded-full" disabled={isLoading}>
+                <Paperclip className="h-5 w-5" />
+                <span className="sr-only">Attach file</span>
+              </Button>
               <VoiceRecorder onVoiceSubmit={onVoiceSubmit} disabled={isLoading} />
               <Button type="submit" size="icon" className="rounded-full" disabled={isLoading || !input.trim()}>
                 <Send className="h-5 w-5" />
@@ -229,3 +237,5 @@ export default function ChatInterface() {
     </>
   );
 }
+
+    
