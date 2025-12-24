@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { MOCK_FILES } from '@/lib/data';
 import type { FileData } from '@/lib/types';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardHeader,
