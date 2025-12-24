@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User as UserIcon } from 'lucide-react';
+import { User as UserIcon, MapPin } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 const profileFormSchema = z.object({
@@ -34,6 +34,8 @@ const profileFormSchema = z.object({
   email: z.string().email({
     message: 'Please enter a valid email address.',
   }),
+  phone: z.string().optional(),
+  address: z.string().optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -74,6 +76,37 @@ export default function ProfileForm() {
 
   const handleButtonClick = () => {
     fileInputRef.current?.click();
+  };
+  
+  const handleFetchLocation = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          // In a real app, you would use a geocoding service to convert lat/lng to an address.
+          // For this demo, we'll use a mock address.
+          const mockAddress = "1600 Amphitheatre Parkway, Mountain View, CA";
+          form.setValue('address', mockAddress);
+          toast({
+            title: 'Location Fetched',
+            description: 'Address has been filled in.',
+          });
+        },
+        (error) => {
+          console.error("Error getting location: ", error);
+          toast({
+            variant: "destructive",
+            title: 'Location Error',
+            description: 'Could not fetch your location. Please check your browser permissions.',
+          });
+        }
+      );
+    } else {
+       toast({
+        variant: "destructive",
+        title: 'Unsupported Browser',
+        description: 'Your browser does not support geolocation.',
+      });
+    }
   };
 
   return (
@@ -137,11 +170,42 @@ export default function ProfileForm() {
                     </FormItem>
                 )}
                 />
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Phone Number</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Your phone number" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Address</FormLabel>
+                      <div className="flex gap-2">
+                        <FormControl>
+                          <Input placeholder="Your address" {...field} />
+                        </FormControl>
+                        <Button type="button" variant="outline" onClick={handleFetchLocation}>
+                          <MapPin className="mr-2 h-4 w-4" />
+                          Fetch Location
+                        </Button>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <Button type="submit">Update profile</Button>
             </form>
             </Form>
         </CardContent>
     </Card>
-
   );
 }
