@@ -206,11 +206,19 @@ export default function VaultPage() {
     setEnteredSecretKey('');
     setIsUnlockDialogOpen(true);
   };
+  
+  const handleLockFile = (fileToLock: FileWithStatus) => {
+    setFiles(files.map(f => f.id === fileToLock.id ? { ...f, isUnlocked: false } : f));
+    toast({
+      title: 'File Locked',
+      description: `${fileToLock.name} has been secured.`,
+    });
+  };
 
-  const handleUnlockAttempt = async (key: string, fileToUnlock: FileWithStatus | null) => {
+  const handleUnlockAttempt = (key: string, fileToUnlock: FileWithStatus | null) => {
     if (!fileToUnlock) return;
     
-    // In a real app, this would be an async call to a backend/AI service
+    // Simple case-insensitive check
     const isKeyCorrect = key.trim().toLowerCase() === fileToUnlock.secretKey.trim().toLowerCase();
 
     if (isKeyCorrect) {
@@ -249,7 +257,7 @@ export default function VaultPage() {
     const file = new Blob(["This is a dummy file for '"+fileName+"'."], {type: 'text/plain'});
     element.href = URL.createObjectURL(file);
     element.download = fileName;
-    document.body.appendChild(element);
+    document.body.appendChild(element); // Required for this to work in FireFox
     element.click();
     element.remove();
   };
@@ -293,7 +301,7 @@ export default function VaultPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                       <DropdownMenuItem onSelect={() => handleUnlockAttempt(file.secretKey, file)} disabled={file.isUnlocked}>
+                       <DropdownMenuItem onSelect={() => openUnlockDialog(file)} disabled={file.isUnlocked}>
                         <KeyRound className="mr-2 h-4 w-4" />
                         Unlock
                       </DropdownMenuItem>
@@ -334,12 +342,12 @@ export default function VaultPage() {
                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleUnlockAttempt(file.secretKey, file)}>
+                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openUnlockDialog(file)}>
                            <KeyRound className="h-4 w-4" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent side="bottom">
-                        <p>Unlock with key: {file.secretKey}</p>
+                        <p>Unlock with key</p>
                       </TooltipContent>
                     </Tooltip>
                     <span>Secret Key:</span>
@@ -360,10 +368,15 @@ export default function VaultPage() {
                         <Unlock className="h-3 w-3" />
                         Unlocked
                       </Badge>
-                       <Button variant="secondary" size="sm" onClick={() => handleDownloadFile(file.name)}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Open
-                      </Button>
+                       <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleLockFile(file)}>
+                          <Lock className="h-4 w-4" />
+                        </Button>
+                        <Button variant="secondary" size="sm" onClick={() => handleDownloadFile(file.name)}>
+                          <Download className="mr-2 h-4 w-4" />
+                          Open
+                        </Button>
+                      </div>
                     </>
                   ) : (
                     <>
