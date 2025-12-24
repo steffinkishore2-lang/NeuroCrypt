@@ -56,7 +56,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { buttonVariants } from '@/components/ui/button';
-import { voiceBasedUnlock } from '@/ai/flows/voice-based-unlock';
 import {
   Tooltip,
   TooltipContent,
@@ -184,13 +183,9 @@ export default function VaultPage() {
   const handleUnlockAttempt = async (key: string, fileToUnlock: FileWithStatus | null) => {
     if (!fileToUnlock) return;
     
-    // Use AI to verify key
-    const result = await voiceBasedUnlock({
-        voiceDataUri: `data:text/plain;base64,${Buffer.from(key).toString('base64')}`,
-        expectedKey: fileToUnlock.secretKey,
-    });
+    const isKeyCorrect = key.trim().toLowerCase() === fileToUnlock.secretKey.trim().toLowerCase();
 
-    if (result.isUnlocked) {
+    if (isKeyCorrect) {
       if(isUnlockDialogOpen) setIsUnlockDialogOpen(false);
       setFileToUnlock(fileToUnlock); // Make sure fileToUnlock is set for biometric auth
       setIsBiometricAuthOpen(true);
@@ -222,6 +217,15 @@ export default function VaultPage() {
         title: 'Downloading File',
         description: `${fileName} is being downloaded.`,
     });
+    // In a real app, this would trigger a file download from a secure URL.
+    // For this demo, we'll simulate a download.
+    const element = document.createElement("a");
+    const file = new Blob(["This is a dummy file for '"+fileName+"'."], {type: 'text/plain'});
+    element.href = URL.createObjectURL(file);
+    element.download = fileName;
+    document.body.appendChild(element); // Required for this to work in FireFox
+    element.click();
+    element.remove();
   };
 
 
@@ -332,17 +336,10 @@ export default function VaultPage() {
                         <Lock className="h-3 w-3" />
                         Locked
                       </Badge>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                           <Button variant="ghost" size="icon" onClick={() => openUnlockDialog(file)}>
-                             <KeyRound className="h-4 w-4" />
-                             <span className="sr-only">Unlock with key</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Unlock with secret key</p>
-                        </TooltipContent>
-                      </Tooltip>
+                       <Button variant="default" size="sm" onClick={() => openUnlockDialog(file)}>
+                         <Unlock className="mr-2 h-4 w-4" />
+                         Unlock
+                      </Button>
                     </>
                   )}
                 </CardFooter>

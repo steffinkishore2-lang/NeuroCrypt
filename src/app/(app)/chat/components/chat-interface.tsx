@@ -111,7 +111,14 @@ export default function ChatInterface() {
         description: `${fileName} is being downloaded.`,
     });
     // In a real app, this would trigger a file download from a secure URL.
-    // For this demo, we'll just show a toast.
+    // For this demo, we'll simulate a download.
+    const element = document.createElement("a");
+    const file = new Blob(["This is a dummy file for '"+fileName+"'."], {type: 'text/plain'});
+    element.href = URL.createObjectURL(file);
+    element.download = fileName;
+    document.body.appendChild(element); // Required for this to work in FireFox
+    element.click();
+    element.remove();
   };
 
   return (
