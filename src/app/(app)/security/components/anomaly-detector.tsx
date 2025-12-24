@@ -7,7 +7,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { MOCK_ACCESS_LOGS } from '@/lib/data';
 import { analyzeAccessPatterns } from '@/ai/flows/anomaly-detection';
 import type { AnomalyDetectionOutput } from '@/ai/flows/anomaly-detection';
-import { Loader2, AlertTriangle, CheckCircle, BrainCircuit } from 'lucide-react';
+import { Loader2, AlertTriangle, CheckCircle, BrainCircuit, ShieldEllipsis } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -105,6 +105,21 @@ export default function AnomalyDetector() {
                     </ul>
                   ) : (
                     <p className="text-sm text-muted-foreground mt-1">No significant anomalies detected.</p>
+                  )}
+                </div>
+                 <div>
+                  <h3 className="font-semibold flex items-center gap-2 mb-2"><ShieldEllipsis className="h-5 w-5 text-blue-500" /> Recommendations</h3>
+                  {result.recommendations?.length > 0 ? (
+                    <ul className="mt-2 space-y-3">
+                      {result.recommendations.map((rec, index) => (
+                        <li key={index} className="flex items-start gap-3">
+                           <Badge variant="outline" className="mt-1">Action</Badge>
+                          <span className="text-sm text-muted-foreground">{rec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">No recommendations at this time.</p>
                   )}
                 </div>
                 <div>

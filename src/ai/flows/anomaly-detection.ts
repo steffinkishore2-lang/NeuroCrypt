@@ -24,6 +24,7 @@ const AnomalyDetectionOutputSchema = z.object({
   reasoning: z
     .string()
     .describe('The reasoning behind why the detected patterns are considered anomalous.'),
+  recommendations: z.array(z.string()).describe('Actionable recommendations to mitigate identified anomalies.'),
 });
 export type AnomalyDetectionOutput = z.infer<typeof AnomalyDetectionOutputSchema>;
 
@@ -37,9 +38,13 @@ const prompt = ai.definePrompt({
   name: 'analyzeAccessPatternsPrompt',
   input: {schema: AnomalyDetectionInputSchema},
   output: {schema: AnomalyDetectionOutputSchema},
-  prompt: `You are a security analyst tasked with identifying unusual access patterns in NeuroGuard vault usage.
+  prompt: `You are a proactive security analyst tasked with identifying unusual access patterns in NeuroGuard vault usage.
 
-  Analyze the following access logs and identify any anomalies, providing a summary of the access patterns, a list of detected anomalies, and the reasoning behind why these patterns are considered anomalous. Focus on patterns that deviate from typical user behavior, such as unusual access times, frequency, or file access combinations.
+  Analyze the following access logs. Your report must include:
+  1. A summary of the overall access patterns.
+  2. A list of any detected anomalies. Focus on patterns that deviate from typical user behavior, such as unusual access times, frequency, or file access combinations.
+  3. The reasoning behind why these patterns are considered anomalous.
+  4. A list of clear, actionable recommendations to mitigate the identified anomalies (e.g., 'Block IP address 203.0.113.88' or 'Verify activity with user alex').
 
   Access Logs:
   {{accessLogs}}`,
