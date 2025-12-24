@@ -22,6 +22,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { User as UserIcon } from 'lucide-react';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -45,6 +48,8 @@ export default function ProfileForm() {
     defaultValues,
     mode: 'onChange',
   });
+  
+  const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar-1');
 
   function onSubmit(data: ProfileFormValues) {
     toast({
@@ -62,6 +67,18 @@ export default function ProfileForm() {
         <CardContent>
             <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                <FormItem>
+                  <FormLabel>Profile Photo</FormLabel>
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-20 w-20">
+                      <AvatarImage src={userAvatar?.imageUrl} alt="User Avatar" />
+                      <AvatarFallback>
+                        <UserIcon className="h-10 w-10 text-muted-foreground" />
+                      </AvatarFallback>
+                    </Avatar>
+                    <Button type="button" variant="outline">Add Profile Photo</Button>
+                  </div>
+                </FormItem>
                 <FormField
                 control={form.control}
                 name="name"
