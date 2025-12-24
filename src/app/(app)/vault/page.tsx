@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { MOCK_FILES } from '@/lib/data';
 import type { FileData } from '@/lib/types';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardHeader,
@@ -24,6 +24,7 @@ import {
   History,
   Unlock,
   Fingerprint,
+  Download,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -54,6 +55,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { buttonVariants } from '@/components/ui/button';
 
 const fileIcons = {
   document: <FileText className="h-8 w-8 text-muted-foreground" />,
@@ -127,6 +129,14 @@ export default function VaultPage() {
   };
 
   const openChangeKeyDialog = (file: FileWithStatus) => {
+    if (!file.isUnlocked) {
+      toast({
+        variant: 'destructive',
+        title: 'File Locked',
+        description: 'You must unlock the file before changing its secret key.',
+      });
+      return;
+    }
     setFileToChangeKey(file);
     setNewSecretKey('');
     setIsChangeKeyDialogOpen(true);
@@ -191,6 +201,14 @@ export default function VaultPage() {
     setFileToUnlock(null);
   };
 
+  const handleDownloadFile = (fileName?: string) => {
+    if (!fileName) return;
+    toast({
+        title: 'Downloading File',
+        description: `${fileName} is being downloaded.`,
+    });
+  };
+
 
   return (
     <>
@@ -229,13 +247,18 @@ export default function VaultPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => openUnlockDialog(file)}>
+                    <DropdownMenuItem onSelect={() => openUnlockDialog(file)} disabled={file.isUnlocked}>
                       <Unlock className="mr-2 h-4 w-4" />
                       Unlock File
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => handleDownloadFile(file.name)} disabled={!file.isUnlocked}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Download
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onSelect={() => openChangeKeyDialog(file)}
+                      disabled={!file.isUnlocked}
                     >
                       <KeyRound className="mr-2 h-4 w-4" />
                       Change Secret Key
@@ -270,17 +293,29 @@ export default function VaultPage() {
                   </div>
                 </div>
               </CardContent>
-              <CardFooter>
+              <CardFooter className="flex justify-between items-center">
                  {file.isUnlocked ? (
-                  <Badge variant="secondary" className="flex items-center gap-2 bg-green-500/10 text-green-400 border-green-500/20">
-                    <Unlock className="h-3 w-3" />
-                    Unlocked
-                  </Badge>
+                  <>
+                    <Badge variant="secondary" className="flex items-center gap-2 bg-green-500/10 text-green-400 border-green-500/20">
+                      <Unlock className="h-3 w-3" />
+                      Unlocked
+                    </Badge>
+                     <Button variant="secondary" size="sm" onClick={() => handleDownloadFile(file.name)}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Open
+                    </Button>
+                  </>
                 ) : (
-                  <Badge variant="outline" className="flex items-center gap-2">
-                    <Lock className="h-3 w-3" />
-                    Locked
-                  </Badge>
+                  <>
+                    <Badge variant="outline" className="flex items-center gap-2">
+                      <Lock className="h-3 w-3" />
+                      Locked
+                    </Badge>
+                    <Button variant="secondary" size="sm" onClick={() => openUnlockDialog(file)}>
+                       <Unlock className="mr-2 h-4 w-4" />
+                      Unlock
+                    </Button>
+                  </>
                 )}
               </CardFooter>
             </Card>
@@ -297,7 +332,7 @@ export default function VaultPage() {
           <DialogHeader>
             <DialogTitle>Add a New File</DialogTitle>
             <DialogDescription>
-              Enter the name for your new file. It will be added to your vault.
+              Enter the name for your new file. It will be added to your vault. A random secret key will be generated.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -455,3 +490,5 @@ export default function VaultPage() {
     </>
   );
 }
+
+    
