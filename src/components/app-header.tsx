@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { PanelLeft, Bot, ShieldCheck, Vault, Search, LifeBuoy, Settings } from 'lucide-react';
+import { PanelLeft, Bot, ShieldCheck, Vault, Search, LifeBuoy, Settings, Plus, MessageSquare } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +16,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import RecentChats from './recent-chats';
+import { Separator } from './ui/separator';
 
 export default function AppHeader() {
   const userAvatar = PlaceHolderImages.find(p => p.id === 'user-avatar-1');
@@ -29,33 +31,52 @@ export default function AppHeader() {
             <span className="sr-only">Toggle Menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="sm:max-w-xs">
-          <nav className="grid gap-6 text-lg font-medium">
+        <SheetContent side="left" className="sm:max-w-xs p-0">
+          <div className="flex h-16 items-center border-b px-6">
             <Link
               href="/chat"
-              className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
+              className="group flex items-center gap-2 font-semibold"
             >
-              <Icons.logo className="h-5 w-5 transition-all group-hover:scale-110" />
-              <span className="sr-only">NeuroCrypt</span>
+              <Icons.logo className="h-6 w-6 transition-all group-hover:scale-110" />
+              <span>NeuroCrypt</span>
             </Link>
-            <Link href="/chat" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-              <Bot className="h-5 w-5" />
+          </div>
+          <div className="p-4">
+             <Button variant="outline" asChild className="w-full">
+              <Link href="/chat">
+                <Plus className="mr-2 h-4 w-4" />
+                New Chat
+              </Link>
+            </Button>
+          </div>
+
+          <nav className="grid gap-2 p-4 pt-0 text-lg font-medium">
+             <p className="px-2 text-xs font-semibold uppercase text-muted-foreground">Main</p>
+            <Link href="/chat" className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary">
+              <Bot className="h-4 w-4" />
               Chat
             </Link>
-            <Link href="/vault" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-              <Vault className="h-5 w-5" />
+            <Link href="/vault" className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary">
+              <Vault className="h-4 w-4" />
               Vault
             </Link>
-            <Link href="/security" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-              <ShieldCheck className="h-5 w-5" />
+            <Link href="/security" className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary">
+              <ShieldCheck className="h-4 w-4" />
               Security
             </Link>
-            <Link href="/settings" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-              <Settings className="h-5 w-5" />
+          </nav>
+          
+          <Separator />
+          
+          <RecentChats />
+
+          <nav className="mt-auto grid gap-2 p-4 text-lg font-medium">
+            <Link href="/settings" className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary">
+              <Settings className="h-4 w-4" />
               Settings
             </Link>
-            <Link href="/chat" className="mt-auto flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-              <LifeBuoy className="h-5 w-5" />
+            <Link href="/chat" className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary">
+              <LifeBuoy className="h-4 w-4" />
               Help
             </Link>
           </nav>
