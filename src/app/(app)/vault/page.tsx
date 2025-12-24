@@ -113,6 +113,16 @@ export default function VaultPage() {
   const [enteredSecretKey, setEnteredSecretKey] = useState('');
   
   const { toast } = useToast();
+  
+  const resetActionStates = () => {
+    setFileToDelete(null);
+    setFileToChangeKey(null);
+    setFileToUnlock(null);
+    setFileForAudit(null);
+    setSelectedFile(null);
+    setNewSecretKey('');
+    setEnteredSecretKey('');
+  };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files.length > 0) {
@@ -141,7 +151,6 @@ export default function VaultPage() {
     };
     setFiles([newFile, ...files]);
     setIsAddFileDialogOpen(false);
-    setSelectedFile(null);
     toast({
       title: 'File Added',
       description: `${newFile.name} has been added to your vault.`,
@@ -161,7 +170,6 @@ export default function VaultPage() {
         description: `${fileToDelete.name} has been deleted.`,
       });
       setIsDeleteDialogOpen(false);
-      setFileToDelete(null);
     }
   };
 
@@ -175,7 +183,6 @@ export default function VaultPage() {
       return;
     }
     setFileToChangeKey(file);
-    setNewSecretKey('');
     setIsChangeKeyDialogOpen(true);
   };
   
@@ -205,13 +212,10 @@ export default function VaultPage() {
       description: `The secret key for ${fileToChangeKey.name} has been changed.`,
     });
     setIsChangeKeyDialogOpen(false);
-    setFileToChangeKey(null);
-    setNewSecretKey('');
   };
 
   const openUnlockDialog = (file: FileWithStatus) => {
     setFileToUnlock(file);
-    setEnteredSecretKey('');
     setIsUnlockDialogOpen(true);
   };
   
@@ -252,7 +256,6 @@ export default function VaultPage() {
     });
     
     setIsBiometricAuthOpen(false);
-    setFileToUnlock(null);
   };
 
   const handleDownloadFile = (fileName?: string) => {
@@ -405,7 +408,7 @@ export default function VaultPage() {
         <Dialog open={isAddFileDialogOpen} onOpenChange={(isOpen) => {
             setIsAddFileDialogOpen(isOpen);
             if (!isOpen) {
-                setSelectedFile(null); // Reset on close
+                resetActionStates();
             }
         }}>
             <DialogContent>
@@ -455,7 +458,7 @@ export default function VaultPage() {
       <Dialog open={isChangeKeyDialogOpen} onOpenChange={(isOpen) => {
           setIsChangeKeyDialogOpen(isOpen);
           if (!isOpen) {
-            setFileToChangeKey(null);
+            resetActionStates();
           }
       }}>
         <DialogContent>
@@ -496,7 +499,7 @@ export default function VaultPage() {
       <Dialog open={isUnlockDialogOpen} onOpenChange={(isOpen) => {
           setIsUnlockDialogOpen(isOpen);
           if (!isOpen) {
-            setFileToUnlock(null);
+            resetActionStates();
           }
       }}>
         <DialogContent>
@@ -538,7 +541,7 @@ export default function VaultPage() {
       <Dialog open={isBiometricAuthOpen} onOpenChange={(isOpen) => {
           setIsBiometricAuthOpen(isOpen);
            if (!isOpen) {
-            setFileToUnlock(null);
+            resetActionStates();
           }
       }}>
         <DialogContent className="sm:max-w-[425px]">
@@ -569,7 +572,7 @@ export default function VaultPage() {
         onOpenChange={(isOpen) => {
             setIsAuditLogOpen(isOpen);
             if(!isOpen) {
-                setFileForAudit(null);
+                resetActionStates();
             }
         }} 
         file={fileForAudit}
@@ -583,7 +586,7 @@ export default function VaultPage() {
         onOpenChange={(isOpen) => {
             setIsDeleteDialogOpen(isOpen);
             if (!isOpen) {
-                setFileToDelete(null);
+                resetActionStates();
             }
         }}
       >
