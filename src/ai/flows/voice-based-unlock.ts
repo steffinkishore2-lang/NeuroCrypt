@@ -32,20 +32,20 @@ const VoiceBasedUnlockOutputSchema = z.object({
 export type VoiceBasedUnlockOutput = z.infer<typeof VoiceBasedUnlockOutputSchema>;
 
 const VerificationSchema = z.object({
-  verified: z.boolean().describe('Whether the spoken phrase matches the secret key.'),
+    transcribedText: z.string().describe('The transcribed text from the audio.')
 });
 
-const verificationPrompt = ai.definePrompt({
-    name: 'secretKeyVerificationPrompt',
-    input: { schema: z.object({ audio: z.string(), key: z.string() }) },
+const transcriptionPrompt = ai.definePrompt({
+    name: 'transcriptionPrompt',
+    input: { schema: z.object({ audio: z.string() }) },
     output: { schema: VerificationSchema },
-    prompt: `You are a security verification system. Your task is to determine if the spoken phrase in the provided audio matches the given secret key. The match should be case-insensitive and ignore surrounding punctuation or conversational filler.
+    prompt: `Transcribe the following audio recording.
 
-Secret Key: "{{key}}"
 Spoken Audio: {{media url=audio}}
 
-Does the spoken phrase contain the secret key? Respond with only 'yes' or 'no' in the 'verified' field.`,
+Respond with only the transcribed text.`,
 });
+
 
 export async function voiceBasedUnlock(input: VoiceBasedUnlockInput): Promise<VoiceBasedUnlockOutput> {
   return voiceBasedUnlockFlow(input);
@@ -60,16 +60,18 @@ const voiceBasedUnlockFlow = ai.defineFlow(
   },
   async input => {
     try {
-      const { output } = await verificationPrompt({
-          audio: input.voiceDataUri,
-          key: input.expectedKey,
-      });
-
-      if (output === null || typeof output.verified !== 'boolean') {
-          throw new Error('AI verification failed to produce a valid result.');
+      let spokenText = '';
+      if (input.voiceDataUri.startsWith('data:audio')) {
+        const { output } = await transcriptionPrompt({ audio: input.voiceDataUri });
+        if (output === null) {
+          throw new Error('AI transcription failed to produce a valid result.');
+        }
+        spokenText = output.transcribedText;
+      } else if (input.voiceDataUri.startsWith('data:text/plain')) {
+        spokenText = Buffer.from(input.voiceDataUri.split(',')[1], 'base64').toString('utf-8');
       }
-      
-      const isValidKey = output.verified;
+
+      const isValidKey = spokenText.trim().toLowerCase() === input.expectedKey.trim().toLowerCase();
 
       // Biometric validation is optional and currently simulated
       const isBiometricValid = true; 
