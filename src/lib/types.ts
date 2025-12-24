@@ -1,0 +1,14 @@
+export type ChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  isFile?: boolean;
+};
+
+export type FileData = {
+  id: string;
+  name: string;
+  type: 'image' | 'document' | 'video' | 'other';
+  size: string;
+  secretKey: string; // In a real app, this would be a hash
+  dateAdded: string;
+};

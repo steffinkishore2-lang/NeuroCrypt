@@ -1,0 +1,182 @@
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import { Bot, User, Send, Fingerprint } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { handleUserMessage } from '../actions';
+import type { ChatMessage } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import VoiceRecorder from './voice-recorder';
+
+export default function ChatInterface() {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: 'assistant',
+      content: "Welcome to NeuroCrypt. I am your secure assistant. How can I help you today? You can ask me anything or use a secret key to unlock a file.",
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [showUnlockDialog, setShowUnlockDialog] = useState(false);
+  const [unlockFile, setUnlockFile] = useState<{ id: string, name: string } | null>(null);
+
+  const { toast } = useToast();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(scrollToBottom, [messages]);
+
+  const handleSubmit = async (e?: React.FormEvent<HTMLFormElement>, text: string = input) => {
+    if (e) e.preventDefault();
+    if (!text.trim() || isLoading) return;
+
+    const userMessage: ChatMessage = { role: 'user', content: text };
+    setMessages((prev) => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const result = await handleUserMessage(text);
+      
+      if (result.action === 'unlock') {
+        setUnlockFile({ id: result.fileId, name: result.fileName });
+        setShowUnlockDialog(true);
+        const assistantMessage: ChatMessage = { role: 'assistant', content: `Secret key recognized for file: ${result.fileName}. Please provide authentication.` };
+        setMessages((prev) => [...prev, assistantMessage]);
+      } else if (result.action === 'chat') {
+        const assistantMessage: ChatMessage = { role: 'assistant', content: result.response };
+        setMessages((prev) => [...prev, assistantMessage]);
+      } else if (result.action === 'error') {
+        const assistantMessage: ChatMessage = { role: 'assistant', content: result.error };
+        setMessages((prev) => [...prev, assistantMessage]);
+      }
+    } catch (error) {
+      console.error(error);
+      const errorMessage: ChatMessage = { role: 'assistant', content: "Sorry, I encountered an error. Please try again." };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleBiometricAuth = () => {
+    // In a real app, this would trigger WebAuthn
+    toast({
+      title: 'Authentication Successful',
+      description: `Unlocking file: ${unlockFile?.name}`,
+    });
+    const unlockedMessage: ChatMessage = { role: 'assistant', content: `File unlocked: **${unlockFile?.name}**. You can now view or download it.`, isFile: true };
+    setMessages(prev => [...prev, unlockedMessage]);
+    setShowUnlockDialog(false);
+    setUnlockFile(null);
+  };
+
+  const onVoiceSubmit = (text: string) => {
+      handleSubmit(undefined, text);
+  };
+
+  return (
+    <>
+      <div className="relative flex h-[calc(100vh-8rem)] flex-col rounded-xl bg-card shadow-lg">
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {messages.map((message, index) => (
+            <div key={index} className={cn('flex items-start gap-4', message.role === 'user' ? 'justify-end' : '')}>
+              {message.role === 'assistant' && (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Bot className="h-6 w-6" />
+                </div>
+              )}
+              <div className={cn(
+                'max-w-[75%] rounded-lg p-3 text-sm',
+                message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'
+              )}>
+                <p className="whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: message.content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
+                 {message.isFile && <Button variant="secondary" className="mt-2">Download File</Button>}
+              </div>
+              {message.role === 'user' && (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <User className="h-6 w-6" />
+                </div>
+              )}
+            </div>
+          ))}
+           {isLoading && (
+            <div className="flex items-start gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Bot className="h-6 w-6" />
+              </div>
+              <div className="max-w-[75%] rounded-lg p-3 bg-muted">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-foreground animate-pulse delay-0"></span>
+                  <span className="h-2 w-2 rounded-full bg-foreground animate-pulse delay-150"></span>
+                  <span className="h-2 w-2 rounded-full bg-foreground animate-pulse delay-300"></span>
+                </div>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+        <div className="border-t bg-card p-4">
+          <form onSubmit={handleSubmit} className="relative">
+            <Textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Type your message or a secret key..."
+              className="min-h-[48px] resize-none rounded-2xl border bg-background p-4 pr-24"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+              disabled={isLoading}
+            />
+            <div className="absolute right-3 top-3 flex gap-2">
+              <VoiceRecorder onVoiceSubmit={onVoiceSubmit} disabled={isLoading} />
+              <Button type="submit" size="icon" className="rounded-full" disabled={isLoading || !input.trim()}>
+                <Send className="h-5 w-5" />
+                <span className="sr-only">Send</span>
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <Dialog open={showUnlockDialog} onOpenChange={setShowUnlockDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Fingerprint /> Biometric Authentication
+            </DialogTitle>
+            <DialogDescription>
+              To unlock the file <Badge variant="secondary">{unlockFile?.name}</Badge>, please authenticate using your device.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center items-center py-8">
+            <Button size="icon" className="h-24 w-24 rounded-full animate-pulse" onClick={handleBiometricAuth}>
+                <Fingerprint className="h-12 w-12" />
+            </Button>
+          </div>
+          <DialogFooter>
+            <p className="text-xs text-muted-foreground text-center w-full">
+              This is a simulation. In a real application, this would trigger your device's biometric sensor.
+            </p>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
