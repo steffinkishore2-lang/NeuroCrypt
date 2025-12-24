@@ -34,12 +34,23 @@ export default function ChatInterface() {
 
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(scrollToBottom, [messages]);
+  
+  useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage?.role === 'assistant' && lastMessage.audioDataUri) {
+      if (audioRef.current) {
+        audioRef.current.src = lastMessage.audioDataUri;
+        audioRef.current.play().catch(e => console.error("Audio playback failed:", e));
+      }
+    }
+  }, [messages]);
 
   const processAssistantResponse = (result: Awaited<ReturnType<typeof handleUserMessage>>) => {
     if (result.action === 'unlock') {
@@ -48,7 +59,7 @@ export default function ChatInterface() {
       const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: `Secret key recognized for file: **${result.fileName}**. Please provide authentication.` };
       setMessages((prev) => [...prev, assistantMessage]);
     } else if (result.action === 'chat') {
-      const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.response };
+      const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.response, audioDataUri: result.audioDataUri };
       setMessages((prev) => [...prev, assistantMessage]);
     } else if (result.action === 'error') {
       const assistantMessage: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.error };
@@ -123,6 +134,7 @@ export default function ChatInterface() {
 
   return (
     <>
+      <audio ref={audioRef} hidden />
       <div className="relative flex h-[calc(100vh-8rem)] flex-col rounded-xl bg-card shadow-lg">
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {messages.map((message) => (

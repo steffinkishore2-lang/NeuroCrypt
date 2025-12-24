@@ -3,9 +3,10 @@
 import { chatbotResponse } from '@/ai/flows/chatbot-responses';
 import { MOCK_FILES } from '@/lib/data';
 import { voiceBasedUnlock } from '@/ai/flows/voice-based-unlock';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 
 type HandleMessageResult = 
-  | { action: 'chat'; response: string; }
+  | { action: 'chat'; response: string; audioDataUri?: string; }
   | { action: 'unlock'; fileId: string; fileName: string; }
   | { action: 'error'; error: string; };
 
@@ -37,12 +38,17 @@ export async function handleUserMessage(message: string): Promise<HandleMessageR
   // If no key matched, treat it as a normal chat message.
   try {
     const aiResponse = await chatbotResponse({ query: message });
+    
+    // Generate audio for the chat response
+    const ttsResponse = await textToSpeech({ text: aiResponse.response });
+    
     return {
       action: 'chat',
       response: aiResponse.response,
+      audioDataUri: ttsResponse.audioDataUri,
     };
   } catch (error) {
-    console.error('Error calling chatbot AI:', error);
+    console.error('Error calling chatbot or TTS AI:', error);
     return {
       action: 'error',
       error: 'I am currently unable to process chat messages. Please try again later.'
